@@ -9,16 +9,18 @@
 
 ```
 informative-slides/
-├── SKILL.md                      # 절차 A, 절차 B, 저장 위치, 전달
-├── assets/template.html          # 슬라이드 골격(장 없음): CSS와 스크립트. 그림·확대도, 그래프 부품(막대·선·점), 강조 상자, 단계와 움직임, 선택지 패널, 절 구분 장, 화면 비율, 인쇄, 넘침 확인
+├── SKILL.md                      # 절차 A, 절차 B(확인 뒤 독자 관점 리뷰 포함), 저장 위치, 전달
+├── references/reader-review.md   # 독자 관점 리뷰에서 덱을 만든 맥락이 없는 리뷰어에게 주는 요청문
+├── assets/template.html          # 슬라이드 골격(장 없음): CSS와 스크립트. 그림·확대도, 그래프 부품(막대·선·점, 기준선·띠·y = x 선), 그림 안의 데이터 곡선과 관심 구간 띠, 강조 상자, 단계와 움직임, 선택지 패널, 절 구분 장, 화면 비율, 인쇄, 넘침 확인
 ├── assets/layouts/               # 장 배치 10개의 예(표지, 프로젝트 소개, 요약, 전체 처리 과정, 방법 설명, 표, 절 구분, 확대, 선택지, 마무리). 배치마다 파일 하나, 목록은 index.md
-├── assets/elements/              # 디자인 요소 20개의 예. 요소마다 파일 하나(장 하나와 그 장의 그림 원본), 목록은 index.md
+├── assets/elements/              # 디자인 요소 21개의 예(카탈로그 요소 20개와 예시 카드). 요소마다 파일 하나(장 하나와 그 장의 그림 원본), 목록은 index.md
 ├── assets/design/                # 디자인 카탈로그(catalog.json: 요소 20개, 성질, 선택된 값)
 ├── assets/vendor/                # MathJax 3.2.2 (TeX 수식 렌더러)와 라이선스
 ├── scripts/design.py             # 디자인 카탈로그의 값을 템플릿 CSS의 design:begin 블록에 쓴다(apply)
 ├── scripts/project_identity.py   # 프로젝트 루트와 저장 폴더, 표지 정보(프로젝트 이름·한 줄 설명·색, 발표자·소속)
 ├── scripts/embed_math.py         # 수식이 있는 덱에 MathJax를 넣는다
-└── scripts/check_deck.py         # 제목·메시지·분량·출처·약어·기호 검사, 렌더링한 넘침·그림 검사
+├── scripts/check_deck.py         # 제목·메시지·분량·출처·약어·기호·머리표 번호·부록 참조·수치 표 검사, 렌더링한 넘침·그림 검사
+└── scripts/capture.py            # 장마다 마지막 단계를 PNG로 저장한다(독자 관점 리뷰용)
 ```
 
 ## 덱 사용

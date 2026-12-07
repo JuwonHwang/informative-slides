@@ -1,8 +1,19 @@
 <!-- 장 배치: divider · 절 구분: 절 번호와 수, 절 이름, 그 절이 답하는 질문
      쓰는 법: <template>이 있으면 덱의 <main class="deck"> 앞에 두고, <section>은 장 자리에 넣은 뒤 내용을 문서의 것으로 바꾼다.
-     규칙은 rules/slides.md 5절(요소별 표현)과 9절(템플릿 구성 요소)이다. 예시의 수치와 이름은 설명용이므로 옮겨 오지 않는다. -->
+     규칙은 rules/slides.md 5절(요소별 표현)과 9절(템플릿 구성 요소)이다. 예시의 수치와 이름은 설명용이므로 옮겨 오지 않는다.
+     본문 절은 1절부터 번호를 매긴다(2절 / 2). 부록 절 구분 장은 .kicker에 번호 없이 "부록"을 쓰고 마무리 장 뒤에 둔다.
+     부록 장의 머리표는 본문과 따로 "부록 n/m"으로 세고, 본문 장의 출처가 "부록 n"으로 가리킨다. -->
+
+<!-- 본문 절 -->
 <section class="slide divider" data-layout="divider">
   <div class="kicker">2절 / 2</div>
   <div class="title">결정별 기록 위치</div>
   <div class="sub">미팅에서 정한 것은 미팅 노트와 GOAL.md 중 어디에 남는가</div>
+</section>
+
+<!-- 부록 절 -->
+<section class="slide divider" data-layout="divider">
+  <div class="kicker">부록</div>
+  <div class="title">결정별 기록 위치의 세부 근거</div>
+  <div class="sub">본문 장이 "부록 n"으로 가리키는 노트 예시와 GOAL.md 수정 기록</div>
 </section>

@@ -1,0 +1,56 @@
+<!-- 요소: 예시 카드 (example) · 묶음: 그림 부품
+     구조가 있는 예시(모델 입력·출력 문자열, prompt, 특수 token이 섞인 줄, 시계열이나 표 입력)를 날 글 대신 그림으로 보인다
+     쓰는 법: <template>이 있으면 덱의 <main class="deck"> 앞에 두고, <section>은 장 자리에 넣은 뒤 내용을 문서의 것으로 바꾼다.
+     생김새(선 굵기, 모서리, 색, 글자 크기)는 템플릿 CSS가 정하므로 클래스만 쓰고 style 값을 쓰지 않는다. 규칙은 rules/slides.md 5절과 9절이다.
+     예시의 수치와 이름은 설명용이므로 옮겨 오지 않는다. 그림 원본: diagram-sp-example. 덱에 같은 id가 있으면 이름을 바꾼다.
+     구성: (a) 입력 데이터 그림. 시계열은 데이터 곡선(path.series)으로 그리고 관심 구간은 번호를 붙인 띠(rect.band)로 칠한다.
+           (b) 문항. 질문은 보통 글로 쓰고, 구조가 있는 줄(특수 token 줄)은 읽는 말로 바꾼 칩으로 그린다. 칩의 색과 번호는 (a)의 띠와 같다.
+               답은 강조 칸(new)에 넣는다. 전후 비교에서는 뺀 줄을 crit, 새로 생긴 줄을 new로 칠하고 꼬리표를 붙인다.
+           실제 token 문자열(<|range|> latency<|from|>0<|to|>59)은 그 형식을 설명하는 장 한 곳에서만 보인다. -->
+<template id="diagram-sp-example">
+  <svg viewBox="0 0 1600 520" role="img" aria-label="example card">
+    <text class="panel" x="40" y="44" font-size="24">(a) 입력: 웹 서버 응답 시간 (120분)</text>
+    <rect class="band c1" x="110" y="80" width="295" height="380"/>
+    <rect class="band c2" x="405" y="80" width="295" height="380"/>
+    <text class="c1" x="257" y="114" text-anchor="middle" font-size="22">① 0~59분</text>
+    <text class="c2" x="552" y="114" text-anchor="middle" font-size="22">② 60~119분</text>
+    <path class="axis" d="M110,80 L110,460 L700,460"/>
+    <path class="series" d="M110,340 L119,328 L129,362 L138,323 L147,354 L157,343 L166,322 L176,353 L185,321 L194,347 L204,323 L213,324 L222,347 L232,374 L241,326 L250,333 L260,361 L269,382 L279,357 L288,345 L297,384 L307,321 L316,376 L325,338 L335,328 L344,326 L353,339 L363,373 L372,330 L382,358 L391,361 L400,343 L410,229 L419,196 L428,196 L438,206 L447,238 L457,221 L466,213 L475,232 L485,223 L494,212 L503,246 L513,240 L522,209 L531,231 L541,228 L550,252 L560,242 L569,212 L578,259 L588,200 L597,220 L606,243 L616,202 L625,225 L634,195 L644,237 L653,244 L663,231 L672,252 L681,213 L691,239 L700,232"/>
+    <text class="label" x="100" y="347" text-anchor="end" font-size="20">180 ms</text>
+    <text class="label" x="100" y="227" text-anchor="end" font-size="20">240 ms</text>
+    <text class="label" x="110" y="492" text-anchor="middle" font-size="20">0</text>
+    <text class="label" x="700" y="492" text-anchor="middle" font-size="20">119</text>
+    <text class="label" x="405" y="500" text-anchor="middle" font-size="20">분</text>
+
+    <text class="panel" x="780" y="44" font-size="24">(b) 문항: 질문, 구조 줄, 답</text>
+    <text class="sub" x="780" y="118" font-size="22">질문</text>
+    <text x="900" y="118" font-size="24">배포 뒤 평균 응답 시간이 늘었는가?</text>
+    <text class="sub" x="780" y="196" font-size="22">구조 줄</text>
+    <g data-part="range1" class="c1">
+      <rect class="box data" x="900" y="162" width="320" height="54" rx="0"/>
+      <text class="name" x="1060" y="197" text-anchor="middle" font-size="21">① range latency · 0~59분</text>
+    </g>
+    <g data-part="range2" class="c2">
+      <rect class="box data" x="1232" y="162" width="336" height="54" rx="0"/>
+      <text class="name" x="1400" y="197" text-anchor="middle" font-size="21">② range latency · 60~119분</text>
+    </g>
+    <g data-part="len" class="crit">
+      <rect class="box data" x="900" y="240" width="200" height="54" rx="0"/>
+      <text class="name" x="1000" y="275" text-anchor="middle" font-size="21">window 120</text>
+    </g>
+    <text class="crit" x="1116" y="275" font-size="21">← 이번 버전에서 뺀 줄</text>
+    <text class="sub" x="780" y="384" font-size="22">답</text>
+    <g data-part="answer" class="new">
+      <rect class="box data" x="900" y="348" width="320" height="58" rx="0"/>
+      <text class="name" x="1060" y="385" text-anchor="middle" font-size="22">늘었다</text>
+    </g>
+    <text class="label" x="1236" y="385" font-size="20">② 평균 241 ms (① 182 ms)</text>
+  </svg>
+</template>
+<section class="slide">
+  <div class="eyebrow">머리표</div>
+  <h2 class="title">배포 전후 응답 시간 비교 문항 하나 (설명용 예시)</h2>
+  <p class="lead">문항은 시계열 두 구간을 가리키는 구조 줄 2개와 질문으로 이루어지고,<br>답은 ② 구간의 평균이 더 크다는 것이다.</p>
+  <div class="figure" data-diagram="sp-example"></div>
+  <div class="source">출처: 설명용 예시</div>
+</section>

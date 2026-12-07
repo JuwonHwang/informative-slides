@@ -8,6 +8,10 @@ When writing the `Expected questions` of meeting material, check each question b
 - Were the baseline and hyperparameters fixed before seeing the results?
 - Are the compared conditions the same? Are the model, generation settings, data split, and budget calculation the same?
 - Is an approximation or a proxy metric used? Was its error checked?
+- What is the result compared with: chance level, the most common answer, an existing method, a simple rule? Is that baseline drawn in the same chart?
+- Is the test data inside or outside the training distribution (same generator and question templates with only the seed changed)? Is it synthetic or real?
+- Does the same metric name mean the same pass criterion on every slide (for example a tolerance of 20% on one slide and 5% on another)?
+- Does the value measure what the model learned, or the rate at which it followed a fixed rule?
 
 ## Cost
 - At which step do time, tokens, calls, and GPU memory occur, and what are they proportional to?

@@ -6,7 +6,7 @@
 <section class="slide">
   <div class="eyebrow">머리표</div>
   <h2 class="title">후처리 5개의 대기 시간 (느린 1% 요청, 설명용 예시)</h2>
-  <p class="lead">알림 발송의 대기 시간이 비동기 전환 전후 모두 가장 길다.</p>
-  <div class="chart" data-chart='{"type":"bar","categories":["재고 차감","포인트","알림 발송","정산 기록","로그"],"series":[{"name":"동기 호출","values":[180,240,1450,620,90],"color":"c4"},{"name":"비동기 전환 후","values":[160,200,310,280,80],"color":"new"}],"y":{"label":"대기 시간","unit":"ms","min":0},"highlight":[2]}'></div>
+  <p class="lead">비동기 전환 후에는 가장 느리던 알림 발송까지<br>후처리 5개가 모두 목표 대기 시간 아래에 있다.</p>
+  <div class="chart" data-chart='{"type":"bar","categories":["재고 차감","포인트","알림 발송","정산 기록","로그"],"series":[{"name":"동기 호출","values":[180,240,1450,620,90],"color":"c4"},{"name":"비동기 전환 후","values":[160,200,310,280,80],"color":"new"}],"y":{"label":"대기 시간","unit":"ms","min":0},"highlight":[2],"refs":[{"y":500,"label":"목표 500 ms"}]}'></div>
   <div class="source">출처: 설명용 예시</div>
 </section>

@@ -16,6 +16,9 @@ Per deck:
   - every data-diagram has a <template id="diagram-..."> definition
   - method and overview slides (data-layout="method" / "overview"): one narration per figure step, 3 sentences / 45 words per step
   - figure text: every symbol (Q, Kᵀ, S₁₁) appears once with its plain name in the same figure
+  - eyebrow positions: slides whose eyebrow is "<section> n/m" run 1..m with one m (2a/4, 2b/4 share a number);
+    section dividers run 1..m; every "부록 n" a slide points to exists as an appendix slide
+  - tables with four or more numeric cells (compared numbers belong in a chart)
   - prints the titles in order so the storyline can be read on its own
   - with Chrome/Chromium/Edge installed, renders ?check at every step and reports slides that overflow,
     diagram problems, figure text smaller than 1.0% of the slide width, and lines that wrap without <br>
@@ -215,14 +218,18 @@ def main():
                     issues.append(("WARN", i, "lead has more than one sentence; keep one message per slide"))
                 if lt.count("\n") > 1:
                     issues.append(("WARN", i, "lead runs past two lines"))
+                # 메시지는 값이 아니라 값이 뜻하는 것을 쓴다(rules/document.md 1절). 값과 조건을 나열한 메시지를 찾는다
+                vals = re.findall(r"\d+\.\d+|\d[\d,]*\s*%|±", lt)
+                if len(vals) >= 2 or lt.count("(") >= 2:
+                    issues.append(("WARN", i, f"lead repeats {len(vals)} values and {lt.count('(')} parentheses; the chart shows the values, so say what they mean without numbers and put conditions in the title, axis or caption"))
         if layout == "summary":
             for n in walk(s):
                 if n.tag == "li" or "recap" in n.cls:
                     for line in text(n).split("\n"):
                         if sum("\uac00" <= ch <= "\ud7a3" for ch in line) > 30:
                             issues.append(("WARN", i, f'summary line too long: "{one_line(line)[:30]}…"; use a short phrase (30 Hangul max)'))
-        if layout == "summary" and not any("recap" in n.cls for n in walk(s)):
-            issues.append(("WARN", i, "summary has no .recap (purpose, problem, answer)"))
+        if layout == "summary" and not any("recap" in n.cls or "chart" in n.cls or "figure" in n.cls for n in walk(s)):
+            issues.append(("WARN", i, "summary has neither a result chart or figure nor a .recap (purpose, problem, answer)"))
 
         is_src = lambda n: "source" in n.cls
         # 방법 설명 장: 단계 설명(.narration)은 분량을 따로 센다(원칙 8)
@@ -286,6 +293,71 @@ def main():
         for ph in PLACEHOLDER.findall(full):
             issues.append(("INFO", i, f"placeholder to fill: {ph}"))
 
+    # 머리표의 절 안 위치(rules/slides.md 1절): "<절 이름> n/m"이면 같은 절 이름의 장들이 1, 2, …, m으로 이어지고 m이 모두 같아야 한다.
+    # 선택지 패널과 장단점 표처럼 두 장을 한 번호로 세는 장은 2a/4, 2b/4로 쓴다. 부록은 절 이름(부록)이 다르므로 본문과 따로 센다.
+    groups, bare = {}, {}
+    for i, s in enumerate(slides, 1):
+        e = next((n for n in walk(s) if "eyebrow" in n.cls), None)
+        if not e:
+            continue
+        et = one_line(text(e))
+        m = re.fullmatch(r"(.+?)\s+(\d+)([a-z]?)\s*/\s*(\d+)", et)
+        if m:
+            groups.setdefault(m.group(1).strip(), []).append((i, int(m.group(2)), m.group(3), int(m.group(4))))
+        elif et:
+            bare.setdefault(et, []).append(i)
+    for name, items in groups.items():
+        where = ", ".join(str(i) for i, *_ in items)
+        totals = sorted({t for *_, t in items})
+        if len(totals) > 1:
+            issues.append(("ERROR", items[0][0], f'eyebrow "{name}": section sizes differ ({" vs ".join(map(str, totals))}) on slides {where}; recount the section'))
+        prev, prev_letter, broken = 0, "", []
+        for i, n, letter, _ in items:
+            if n == prev and letter and prev_letter and letter > prev_letter:
+                prev_letter = letter
+                continue
+            if n != prev + 1:
+                broken.append(f"slide {i} is {n}{letter} after {prev}{prev_letter}")
+            prev, prev_letter = n, letter
+        if prev != max(totals):
+            broken.append(f"ends at {prev} of {max(totals)}")
+        if broken:
+            issues.append(("ERROR", items[0][0], f'eyebrow "{name}" positions do not run 1..{max(totals)} (slides {where}): {"; ".join(broken)}'))
+        if name in bare:
+            issues.append(("ERROR", bare[name][0], f'eyebrow "{name}" has no n/{max(totals)} on slides {", ".join(map(str, bare[name]))} while other slides of the section are numbered'))
+    for name, idx in bare.items():
+        if len(idx) > 1 and name not in groups:
+            issues.append(("WARN", idx[0], f'eyebrow "{name}" on slides {", ".join(map(str, idx))} without the position; write "{name} n/{len(idx)}"'))
+    # 절 구분 장의 번호(.kicker "2절 / 4")도 1..m으로 이어지고 m이 같아야 한다. 번호가 없는 절 구분 장(부록)은 세지 않는다
+    kick = []
+    for i, s in enumerate(slides, 1):
+        k = next((n for n in walk(s) if "kicker" in n.cls), None)
+        km = re.search(r"(\d+)\D*/\s*(\d+)", one_line(text(k))) if k else None
+        if km:
+            kick.append((i, int(km.group(1)), int(km.group(2))))
+    if kick:
+        tot = {t for *_, t in kick}
+        if len(tot) > 1 or [n for _, n, _ in kick] != list(range(1, len(kick) + 1)) or len(kick) != max(tot):
+            issues.append(("ERROR", kick[0][0], "section dividers are numbered " + ", ".join(f"{n}/{t} (slide {i})" for i, n, t in kick) + "; number them 1..m with the same m"))
+    # 본문 장이 가리키는 부록 장(출처의 "부록 2")이 덱에 있어야 한다
+    is_app = lambda t: t.lower().startswith(("부록", "appendix"))
+    appendix = {n for name, items in groups.items() if is_app(name) for _, n, _, _ in items}
+    for i, s in enumerate(slides, 1):
+        e = next((n for n in walk(s) if "eyebrow" in n.cls), None)
+        if e and is_app(one_line(text(e))):
+            continue
+        for ref in sorted(set(re.findall(r"(?:부록|appendix)\s*(\d+)", one_line(text(s)), re.I))):
+            if int(ref) not in appendix:
+                issues.append(("ERROR", i, f'points to 부록 {ref}, but no slide has the eyebrow "부록 {ref}/m"'))
+    # 두 값 이상을 비교하는 수치 표는 그래프로 그린다(rules/slides.md 5절). 표는 목록 자체가 내용일 때만 쓴다
+    numcell = re.compile(r"[-+±]?\d[\d,.]*\s*(?:%|ms|s|초|분|개|건|회|배|pt|GB|MB)?")
+    for i, s in enumerate(slides, 1):
+        for t in (n for n in walk(s) if n.tag == "table"):
+            cells = [c for c in walk(t) if c.tag == "td"]
+            nums = [c for c in cells if "num" in c.cls or numcell.fullmatch(one_line(text(c)))]
+            if len(nums) >= 4:
+                issues.append(("WARN", i, f"table with {len(nums)} numeric cells; numbers that are compared go in a chart (bar, line, scatter) with the baseline. Keep the table only when the list itself is the content"))
+
     layouts = [t[1] for t in titles]
     # 장의 순서와 구성은 문서(rules/document.md)가 정한다. 여기서는 순서를 검사하지 않는다
     # 디자인 값(rules/slides.md 5절)은 장에 쓰지 않는다. 생김새는 디자인 카탈로그가 템플릿 CSS에 넣는다
@@ -314,7 +386,7 @@ def main():
         issues.append(("ERROR", 0, f'data-diagram="{d}" has no <template id="diagram-{d}">'))
 
     # 원칙 2·7: 그림 안의 기호(Q, Kᵀ, S₁₁)는 그림마다 한 번은 내용 이름과 함께 쓴다("질문 행렬 Q").
-    sym = re.compile(r"(?<![A-Za-z0-9가-힣×])([A-Z])[₀-₉ᵀ]*(?![A-Za-z0-9×])")
+    sym = re.compile(r"(?<![A-Za-z0-9가-힣×°])([A-Z])[₀-₉ᵀ]*(?![A-Za-z0-9×])")
     for tid, body in re.findall(r'<template id="diagram-([^"]+)">(.*?)</template>', src, re.S):
         texts = [re.sub(r"\\[()]|\\(?:mathrm|text|top|tilde|hat|bar)|[{}^_]", " ", re.sub(r"<[^>]+>", "", t))
                  for t in re.findall(r'<text(?![^>]*lang="en")[^>]*>(.*?)</text>', body, re.S)]

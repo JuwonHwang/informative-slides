@@ -1,6 +1,34 @@
-<!-- 장 배치: summary · 요약: 리캡(목적, 문제, 답)과 번호 항목
+<!-- 장 배치: summary · 요약. 답의 종류에 따라 두 형식 가운데 하나를 쓴다.
+     (1) 답이 측정 결과일 때: 메시지 한 문장, 기준선을 함께 그린 핵심 결과 그래프 1~2개, 그 옆에 답에 필요한 것의 번호 항목.
+         자료를 처음 여는 사람은 이 장에서 결과와 그 결과를 읽을 기준을 그림으로 본다.
+     (2) 답이 방법이나 구조일 때: 리캡(목적, 문제, 답)과 번호 항목. 다음 장인 전체 처리 과정이 그림을 보인다.
+     번호 항목의 이름은 절 이름과 같다. 전체 처리 과정 장의 단계 설명이 이 번호를 가리킨다.
      쓰는 법: <template>이 있으면 덱의 <main class="deck"> 앞에 두고, <section>은 장 자리에 넣은 뒤 내용을 문서의 것으로 바꾼다.
      규칙은 rules/slides.md 5절(요소별 표현)과 9절(템플릿 구성 요소)이다. 예시의 수치와 이름은 설명용이므로 옮겨 오지 않는다. -->
+
+<!-- (1) 답이 측정 결과일 때 -->
+<section class="slide" data-layout="summary">
+  <div class="eyebrow">요약</div>
+  <h2 class="title">
+    약관 질의응답 봇 후보 재정렬의 답변 정답률 요약 (평가 질문 200개)
+  </h2>
+  <p class="lead">
+    후보 재정렬을 넣은 답변이 재정렬 없는 답변보다 정답률이 높고,<br>이 차이는 학습에 쓰지 않은 실제 상담 기록에서 확인했다.
+  </p>
+  <div class="zoom">
+    <div class="chart" data-chart='{"type":"bar","categories":["재정렬 없음","후보 재정렬"],"series":[{"name":"답변 정답률","values":[61,74],"color":"new"}],"highlight":[1],"y":{"label":"답변 정답률","unit":"%","min":0,"max":100},"refs":[{"y":38,"label":"가장 흔한 조항 38%"}]}'></div>
+    <div class="side">
+      <ul class="points small">
+        <li><strong>1.</strong> 후보 재정렬의 입력과 출력</li>
+        <li><strong>2.</strong> 관련도 점수 계산</li>
+        <li><strong>3.</strong> 평가 질문 200개의 결과</li>
+      </ul>
+    </div>
+  </div>
+  <div class="source">출처: 설명용 예시. 평가 설정은 부록 1</div>
+</section>
+
+<!-- (2) 답이 방법이나 구조일 때 -->
 <section class="slide" data-layout="summary">
   <div class="eyebrow">요약</div>
   <h2 class="title">

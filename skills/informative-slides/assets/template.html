@@ -71,7 +71,7 @@ span.new,span.crit,span.c1,span.c2,span.c3,span.c4,td.new,td.crit,td.c1,td.c2,td
 .step-off{display:none}
 /* 데이터 이동: 구조도 요소의 data-at="x,y;x,y"는 i단계에 (x,y)만큼 옮긴 자리에 놓인다(구조도 좌표). 단계 사이에서는 이동이 보인다 */
 svg [data-at]{transition:transform .5s cubic-bezier(.4,0,.2,1)}
-/* 움직임을 끄는 경우: 인쇄, 확인 모드(?check), PDF 펼침(?steps=pages), 운영체제의 움직임 줄이기 설정 */
+/* 움직임을 끄는 경우: 인쇄, 확인 모드(?check), PDF 펼침(?steps=pages), 캡처(?last), 운영체제의 움직임 줄이기 설정 */
 html.still *{transition:none!important}
 /* 그림 안의 크기(글자 크기, 선 굵기, 모서리, 점선 길이)는 크기 단위로 쓴다. 크기 단위 하나는 장 너비의 0.05%이다(font-size="20"이 장 너비의 1.0%).
    --su(그림 좌표에서 크기 단위 하나의 길이)는 스크립트의 fitUnits가 그림마다 정한다. 그래서 장 안의 모든 그림에서 같은 값이 같은 크기로 보인다.
@@ -117,6 +117,18 @@ svg .tex svg{overflow:visible}
 svg .zoom-frame{fill:none;stroke:var(--fg);stroke-width:calc(var(--su,1) * 2.5)}
 svg .zoom-panel{fill:#fff;stroke:#9ca3af;stroke-width:calc(var(--su,1) * 1.5)}
 svg .zoom-line{stroke:var(--fg);stroke-width:calc(var(--su,1) * 1.5);stroke-dasharray:calc(var(--su,1) * 6) calc(var(--su,1) * 5)}
+/* 데이터 곡선: 그림 안에 그리는 시계열 같은 꺾은선(<path class="series">). 채움과 화살표 머리가 없고, 굵기는 선 그래프의 굵기(--line-w)를 따른다.
+   색 클래스(new, crit, c1~c4)를 붙이면 그 색이 된다. 기준선(우연 수준, 목표값)은 <path class="series ref">로 회색 점선이다 */
+svg .series{fill:none;stroke:var(--series-c,#374151);stroke-width:calc(var(--su,1) * 1.6 * var(--line-w,2.5));stroke-linejoin:round;stroke-linecap:round}
+svg .series.new{stroke:var(--new)} svg .series.crit{stroke:var(--crit)}
+svg .series.c1{stroke:var(--c1)} svg .series.c2{stroke:var(--c2)} svg .series.c3{stroke:var(--c3)} svg .series.c4{stroke:var(--c4)}
+svg .series.ref{stroke:#9ca3af;stroke-width:calc(var(--su,1) * 2);stroke-dasharray:calc(var(--su,1) * 8) calc(var(--su,1) * 6)}
+/* 그림 안의 축: 데이터 곡선을 그린 그림의 가로·세로 축(<path class="axis">) */
+svg .axis{fill:none;stroke:#9ca3af;stroke-width:calc(var(--su,1) * 1.5)}
+/* 관심 구간 띠: 데이터 곡선의 한 구간을 칠하는 옅은 사각형(<rect class="band c1">). 색 클래스가 없으면 회색이다 */
+svg .band{fill:#9ca3af;fill-opacity:.18;stroke:none}
+svg .band.new{fill:var(--new)} svg .band.crit{fill:var(--crit)}
+svg .band.c1{fill:var(--c1)} svg .band.c2{fill:var(--c2)} svg .band.c3{fill:var(--c3)} svg .band.c4{fill:var(--c4)}
 .counter{position:fixed;right:1.2vw;bottom:1vh;font:inherit;font-size:12px;color:var(--muted);
   background:var(--panel);border:0;border-radius:6px;padding:4px 10px;cursor:pointer;font-variant-numeric:tabular-nums}
 .counter:hover{background:var(--line)}
@@ -451,8 +463,13 @@ const mathReady = hasMath
 // 디자인 카탈로그에서 고른 모양이 모든 덱의 그래프에 같게 적용된다. 데이터 형식:
 //   bar:     {"type":"bar","categories":["A","B"],"series":[{"name":"기존","values":[3,5],"color":"c4"}],"y":{"label":"시간","unit":"ms","min":0}}
 //   line:    {"type":"line","x":[1,2,3],"series":[{"name":"학습","values":[0.9,0.6,0.4],"color":"c1"}],"x_label":"epoch","y":{"label":"손실"}}
-//   scatter: {"type":"scatter","series":[{"name":"A","points":[[0.1,0.3],[0.4,0.2]],"color":"c2"}],"x_label":"x","y":{"label":"y"}}
-// 색은 c1~c4, new, crit, muted 중 하나이다. 강조할 범주는 "highlight":[i]로 그 범주의 막대만 진하게 남긴다.
+//   scatter: {"type":"scatter","series":[{"name":"A","points":[[0.1,0.3],[0.4,0.2]],"color":"c2"}],"x":{"label":"x","min":0,"max":1},"y":{"label":"y"}}
+// 색은 c1~c4, new, crit, muted 중 하나이다. muted는 c4(회청)와 구분되는 옅은 회색으로, 기준 계열에 쓴다. 강조할 범주는 "highlight":[i]로 그 범주의 막대만 진하게 남긴다.
+// 계열 옵션: 선 그래프의 "dash":true는 점선, 점 그래프의 "hollow":true는 속이 빈 점이다.
+// 기준선: "refs":[{"y":0.25,"label":"우연 수준 0.25"}]는 값 축의 그 값에 가로 점선을 긋고 그래프 오른쪽 바깥에 이름을 쓴다.
+//   {"y":[0.6,0.8],"label":"목표 범위"}는 그 범위의 띠, 선·점 그래프의 {"x":5,"label":"…"}는 세로 점선이고 이름은 그래프 위에 쓴다. "color"를 주면 그 색이다.
+//   기준선 값은 축 범위에 들어간다. 점 그래프의 "diagonal":true는 y = x 선을 긋고, 두 축을 같은 범위로 둔다.
+// 세로 축 이름이 그래프 높이보다 길면 세로로 돌리지 않고 그래프 왼쪽 위에 가로로 쓴다.
 const SVGNS = 'http://www.w3.org/2000/svg'
 function niceTicks(lo, hi, n = 5) {
   if (lo === hi) { hi = lo + 1 }
@@ -472,7 +489,7 @@ function renderChart(el) {
   const num = (k, d) => parseFloat(v(k, d))
   const slide = el.closest('.slide'), sw = slide ? slide.clientWidth : 1600
   const fs = Math.max(sw * 0.0105, sw * 0.0125 * num('--chart-fs', '1'))
-  const color = c => getComputedStyle(document.documentElement).getPropertyValue('--' + (c || 'c1')).trim() || (c === 'muted' ? '#6b6b6b' : '#475569')
+  const color = c => c === 'muted' ? '#a3a9b3' : getComputedStyle(document.documentElement).getPropertyValue('--' + (c || 'c1')).trim() || '#475569'
   const grid = v('--chart-grid', 'solid'), axis = v('--chart-axis', 'x'), seriesLabel = v('--series-label', 'legend')
   const svg = document.createElementNS(SVGNS, 'svg')
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img')
@@ -485,17 +502,33 @@ function renderChart(el) {
   let top = fs * 1.2 + (useLegend ? fs * 2 : 0), right = fs * 1.2
   if (spec.type === 'line' && seriesLabel === 'direct') right = Math.max(...series.map(s => s.name.length)) * fs * 0.62 + fs * 1.4
   const yl = spec.y || {}, xl = spec.x_label || (spec.x && spec.x.label) || ''
-  // 값 범위
+  const xr = spec.x && !Array.isArray(spec.x) ? spec.x : {}
+  const refs = spec.refs || [], diag = spec.type === 'scatter' && spec.diagonal
+  // 값 범위. 기준선 값도 축 안에 들어오게 한다. y = x 선을 그으면 두 축을 같은 범위로 둔다
   let ys = [], xs = []
   if (spec.type === 'scatter') series.forEach(s => s.points.forEach(p => { xs.push(p[0]); ys.push(p[1]) }))
   else series.forEach(s => s.values.forEach(y => ys.push(y)))
+  refs.forEach(r => { if (r.y != null) ys.push(...[].concat(r.y)); if (r.x != null && spec.type === 'scatter') xs.push(r.x) })
+  if (xr.min != null) xs.push(xr.min)
+  if (xr.max != null) xs.push(xr.max)
+  if (diag) { const all = [...xs, ...ys, ...[yl.min, yl.max].filter(x => x != null)]; xs = all.slice(); ys = all.slice() }
   let ylo = yl.min ?? Math.min(0, ...ys), yhi = yl.max ?? Math.max(...ys)
+  if (diag) { ylo = Math.min(...ys); yhi = Math.max(...ys) }
   const horiz = spec.type === 'bar' && v('--bar-dir', 'v') === 'h'
   const vt = niceTicks(ylo, yhi); ylo = Math.min(ylo, vt[0]); yhi = Math.max(yhi, vt[vt.length - 1])
   const unit = yl.unit ? ' ' + yl.unit : ''
   const tickW = Math.max(...vt.map(t => (fmtNum(t)).length)) * fs * 0.6
-  let left = horiz ? Math.max(...(spec.categories || ['']).map(c => c.length)) * fs * 0.95 + fs : tickW + fs * (yl.label ? 2.6 : 1.2)
   let bottom = fs * (xl ? 3.6 : 2.2) + (horiz && yl.label ? fs * 1.4 : 0)
+  // 세로 축 이름의 길이(한글 1, 그 밖의 글자 0.58로 센다)가 그래프 높이를 넘으면 왼쪽 위에 가로로 쓴다. 세로로 돌리면 그림 밖으로 나간다
+  const textW = s => [...s].reduce((a, ch) => a + (/[ㄱ-힝]/.test(ch) ? 1 : 0.58), 0) * fs
+  // 가로 기준선과 y = x 선의 이름은 그래프 오른쪽 바깥에 쓴다. 안에 쓰면 막대의 값 라벨이나 점과 겹친다
+  const sideNames = [...refs.filter(r => r.y != null && r.label && !horiz).map(r => r.label), ...(diag ? [typeof spec.diagonal === 'string' ? spec.diagonal : 'y = x'] : [])]
+  if (sideNames.length) right = Math.max(right, Math.max(...sideNames.map(textW)) + fs * 0.9)
+  const yLabelTop = !!yl.label && !horiz && textW(yl.label + unit) > H - top - bottom - fs
+  // 세로 기준선의 이름도 그래프 위에 쓰므로, 그때는 축 이름을 한 줄 더 위에 둔다
+  const xRefNamed = refs.some(r => r.x != null && r.label) && spec.type !== 'bar'
+  if (yLabelTop) top += fs * (xRefNamed ? 2.6 : 1.8)
+  let left = horiz ? Math.max(...(spec.categories || ['']).map(c => c.length)) * fs * 0.95 + fs : tickW + fs * (yl.label && !yLabelTop ? 2.6 : 1.2)
   const px = left, py = top, pw = Math.max(10, W - left - right), ph = Math.max(10, H - top - bottom)
   const gridAttrs = { stroke: '#d6d6d6', 'stroke-width': 1, 'stroke-dasharray': grid === 'dashed' ? '4 4' : grid === 'dotted' ? '1 4' : 'none', 'stroke-linecap': 'round' }
   const yPos = y => py + ph - (y - ylo) / (yhi - ylo) * ph, xPosH = y => px + (y - ylo) / (yhi - ylo) * pw
@@ -511,7 +544,8 @@ function renderChart(el) {
   })
   if (yl.label) {
     if (horiz) text(px + pw / 2, H - fs * 0.4, yl.label + unit, { 'text-anchor': 'middle', class: 'chart-axis-label' })
-    else { const t = text(0, 0, yl.label + unit, { 'text-anchor': 'middle', class: 'chart-axis-label', transform: `translate(${fs * 0.9},${py + ph / 2}) rotate(-90)` }) }
+    else if (yLabelTop) text(fs * 0.2, py - fs * (xRefNamed ? 1.6 : 0.8), yl.label + unit, { 'text-anchor': 'start', class: 'chart-axis-label' })
+    else text(0, 0, yl.label + unit, { 'text-anchor': 'middle', class: 'chart-axis-label', transform: `translate(${fs * 0.9},${py + ph / 2}) rotate(-90)` })
   }
   if (xl && !horiz) text(px + pw / 2, H - fs * 0.4, xl, { 'text-anchor': 'middle', class: 'chart-axis-label' })
   const base = horiz ? xPosH(Math.max(ylo, Math.min(0, yhi))) : yPos(Math.max(ylo, Math.min(0, yhi)))
@@ -523,6 +557,27 @@ function renderChart(el) {
       else mk('line', { x1: px, x2: px, y1: py, y2: py + ph, stroke: '#1b1b1b', 'stroke-width': 1.5 })
     }
   }
+  // 기준선과 띠를 계열보다 먼저 그리고, 이름은 계열 위에 보이게 마지막에 쓴다
+  const refLabels = [], refDash = { 'stroke-dasharray': '7 5', 'stroke-width': 1.75 }
+  const refCol = r => r.color ? color(r.color) : '#6b6b6b'
+  refs.filter(r => r.y != null).forEach(r => {
+    const col = refCol(r)
+    if (Array.isArray(r.y)) {
+      const [a, b] = r.y
+      if (horiz) mk('rect', { x: xPosH(Math.min(a, b)), y: py, width: Math.abs(xPosH(b) - xPosH(a)), height: ph, fill: col, opacity: 0.14 })
+      else mk('rect', { x: px, y: yPos(Math.max(a, b)), width: pw, height: Math.abs(yPos(a) - yPos(b)), fill: col, opacity: 0.14 })
+      if (r.label) refLabels.push(horiz ? [xPosH((a + b) / 2), py - fs * 0.35, r.label, col, 'middle'] : [px + pw + fs * 0.4, yPos((a + b) / 2) + fs * 0.35, r.label, col, 'start'])
+    } else {
+      if (horiz) mk('line', { x1: xPosH(r.y), x2: xPosH(r.y), y1: py, y2: py + ph, stroke: col, ...refDash })
+      else mk('line', { x1: px, x2: px + pw, y1: yPos(r.y), y2: yPos(r.y), stroke: col, ...refDash })
+      if (r.label) refLabels.push(horiz ? [xPosH(r.y), py - fs * 0.35, r.label, col, 'middle'] : [px + pw + fs * 0.4, yPos(r.y) + fs * 0.35, r.label, col, 'start'])
+    }
+  })
+  const refX = xPos => refs.filter(r => r.x != null).forEach(r => {
+    const col = refCol(r)
+    mk('line', { x1: xPos(r.x), x2: xPos(r.x), y1: py, y2: py + ph, stroke: col, ...refDash })
+    if (r.label) refLabels.push([xPos(r.x), py - fs * 0.35, r.label, col, 'middle'])
+  })
   if (spec.type === 'bar') {
     const cats = spec.categories || [], n = cats.length, m = series.length
     const band = (horiz ? ph : pw) / n, ratio = num('--bar-w', '0.7'), r = num('--bar-r', '2'), labelPos = v('--bar-label', 'top')
@@ -557,6 +612,7 @@ function renderChart(el) {
     const xsv = spec.x || series[0].values.map((_, i) => i + 1)
     const xlo = Math.min(...xsv), xhi = Math.max(...xsv), xPos = x => px + (xhi === xlo ? pw / 2 : (x - xlo) / (xhi - xlo) * pw)
     niceTicks(xlo, xhi, Math.min(8, xsv.length)).filter(t => t >= xlo && t <= xhi).forEach(t => text(xPos(t), py + ph + fs * 1.5, fmtNum(t), { 'text-anchor': 'middle', class: 'chart-tick' }))
+    refX(xPos)
     const lw = num('--line-w', '2.5'), marker = v('--line-marker', 'dot'), smooth = v('--line-curve', 'straight') === 'smooth', area = v('--line-area', 'none')
     series.forEach((s, j) => {
       const col = color(s.color), pts = s.values.map((y, i) => [xPos(xsv[i]), yPos(y)])
@@ -575,17 +631,25 @@ function renderChart(el) {
       if (seriesLabel === 'direct') { const p = pts[pts.length - 1]; text(p[0] + fs * 0.6, p[1] + fs * 0.35, s.name, { fill: col, 'font-weight': 700 }) }
     })
   } else if (spec.type === 'scatter') {
-    const xt = niceTicks(Math.min(...xs), Math.max(...xs)), xlo = xt[0], xhi = xt[xt.length - 1], xPos = x => px + (x - xlo) / (xhi - xlo) * pw
+    const xt = diag ? vt : niceTicks(Math.min(...xs), Math.max(...xs)), xlo = diag ? ylo : xt[0], xhi = diag ? yhi : xt[xt.length - 1], xPos = x => px + (x - xlo) / (xhi - xlo) * pw
     xt.forEach(t => {
       if (grid !== 'none') mk('line', { x1: xPos(t), x2: xPos(t), y1: py, y2: py + ph, ...gridAttrs })
       text(xPos(t), py + ph + fs * 1.5, fmtNum(t), { 'text-anchor': 'middle', class: 'chart-tick' })
     })
+    refX(xPos)
+    if (diag) {
+      const a = Math.max(xlo, ylo), b = Math.min(xhi, yhi)
+      mk('line', { x1: xPos(a), y1: yPos(a), x2: xPos(b), y2: yPos(b), stroke: '#6b6b6b', ...refDash })
+      refLabels.push([px + pw + fs * 0.4, yPos(b) + fs * 0.35, typeof spec.diagonal === 'string' ? spec.diagonal : 'y = x', '#6b6b6b', 'start'])
+    }
     const pr = num('--pt-r', '6'), pa = num('--pt-alpha', '0.75'), ps = v('--pt-stroke', 'white')
     const shapes = ['circle', 'square', 'triangle', 'diamond']
     series.forEach((s, j) => {
       const col = color(s.color), shape = v('--pt-shapes', 'same') === 'distinct' ? shapes[j % 4] : 'circle'
       s.points.forEach(([x, y]) => {
-        const cx = xPos(x), cy = yPos(y), a = { fill: col, 'fill-opacity': pa, stroke: ps === 'white' ? '#fff' : ps === 'dark' ? col : 'none', 'stroke-width': 1.5 }
+        const cx = xPos(x), cy = yPos(y)
+        const a = s.hollow ? { fill: '#fff', 'fill-opacity': 1, stroke: col, 'stroke-width': Math.max(1.5, pr * 0.35) }
+          : { fill: col, 'fill-opacity': pa, stroke: ps === 'white' ? '#fff' : ps === 'dark' ? col : 'none', 'stroke-width': 1.5 }
         if (shape === 'circle') mk('circle', { cx, cy, r: pr, ...a })
         else if (shape === 'square') mk('rect', { x: cx - pr, y: cy - pr, width: pr * 2, height: pr * 2, ...a })
         else if (shape === 'triangle') mk('path', { d: `M${cx},${cy - pr * 1.2} L${cx + pr * 1.1},${cy + pr * .9} L${cx - pr * 1.1},${cy + pr * .9} Z`, ...a })
@@ -593,11 +657,13 @@ function renderChart(el) {
       })
     })
   }
+  refLabels.forEach(([x, y, s, col, anchor]) => text(x, y, s, { 'text-anchor': anchor, fill: col, class: 'chart-ref', 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': fs * 0.25, 'stroke-linejoin': 'round' }))
   if (useLegend) {
     let lx = px
     series.forEach(s => {
       const col = color(s.color)
-      if (spec.type === 'line') mk('line', { x1: lx, x2: lx + fs * 1.4, y1: fs * 0.9, y2: fs * 0.9, stroke: col, 'stroke-width': num('--line-w', '2.5') })
+      if (spec.type === 'line') mk('line', { x1: lx, x2: lx + fs * 1.4, y1: fs * 0.9, y2: fs * 0.9, stroke: col, 'stroke-width': num('--line-w', '2.5'), 'stroke-dasharray': s.dash ? '6 5' : 'none' })
+      else if (s.hollow) mk('circle', { cx: lx + fs * 0.55, cy: fs * 0.9, r: fs * 0.42, fill: '#fff', stroke: col, 'stroke-width': Math.max(1.5, fs * 0.12) })
       else mk('rect', { x: lx, y: fs * 0.35, width: fs * 1.1, height: fs * 1.1, rx: 2, fill: col })
       text(lx + fs * 1.7, fs * 1.3, s.name)
       lx += fs * 2.4 + s.name.length * fs * 0.95
@@ -640,7 +706,7 @@ function applyStep(s, k) {
 // 단계 전환 움직임: 앞으로 한 단계 넘어갈 때만 쓴다. 새로 진하게 남거나 새로 보이는 화살표는 시작점에서 끝점으로 그려지고,
 // 새로 보이는 글(data-step, data-only)은 아래에서 올라오며 나타난다. 데이터 이동(data-at)과 강조 변경(dim)은 CSS 전환으로 움직인다.
 // 인쇄, 확인 모드, PDF 펼침, 움직임 줄이기 설정에서는 움직이지 않고 단계의 마지막 상태만 그린다.
-const still = /[?&](check|steps=pages)\b/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches
+const still = /[?&](check|steps=pages|last)\b/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches
 if (still) document.documentElement.classList.add('still')
 const hiddenNow = e => !!e.closest('.dim, .step-hidden, .step-off')
 function animateStep(s, before) {
@@ -716,7 +782,8 @@ addEventListener('keydown', e => {
   else if (e.key === 'End') show(slides.length - 1, 'last')
 })
 addEventListener('click', e => { if (!toc.hidden) { toc.hidden = true; return } e.clientX > innerWidth / 2 ? next() : prev() })
-show((parseInt(location.hash.slice(1)) || 1) - 1)
+// 주소에 ?last가 있으면 처음 보일 장을 마지막 단계로 연다(scripts/capture.py가 장마다 캡처할 때 쓴다)
+show((parseInt(location.hash.slice(1)) || 1) - 1, /[?&]last\b/.test(location.search) ? 'last' : 1)
 
 // 인쇄·PDF: 단계가 있는 장은 단계마다 별개의 쪽이 되도록 복제한다. 인쇄가 끝나면 복제본을 지운다.
 // 검수 서버의 PDF는 주소에 ?steps=pages를 붙여 처음부터 펼친 상태로 렌더링한다.
