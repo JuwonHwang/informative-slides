@@ -131,7 +131,7 @@ body.finished .pick,body.finished .items,body.finished .note,body.finished .slid
   document.title = '검수 · ' + deckPath.split('/').pop();
 
   const LABELS = [
-    ['.org', '소속'], ['.summary', '프로젝트 설명'], ['.project', '프로젝트 표시'], ['.eyebrow', '머리표'], ['.recap', '리캡'], ['g[data-part]', '구조도 요소'], ['[data-part]', '구조도 화살표·라벨'],
+    ['.chart', '그래프'], ['.org', '소속'], ['.summary', '프로젝트 설명'], ['.project', '프로젝트 표시'], ['.eyebrow', '머리표'], ['.recap', '리캡'], ['g[data-part]', '구조도 요소'], ['[data-part]', '구조도 화살표·라벨'],
     ['.locator', '위치 표시'], ['.caption', '캡션'], ['.zoom', '확대 영역'], ['.side', '확대 옆 설명'],
     ['ul.points > li', '불릿'], ['ul.points', '불릿 목록'], ['td', '표 칸'], ['.figure', '그림'], ['.cover .sub', '부제'],
     ['.kicker', '킥커'], ['.title', '제목'], ['.lead', '리드'], ['.takeaway', '시사점'],
@@ -173,10 +173,12 @@ body.finished .pick,body.finished .items,body.finished .note,body.finished .slid
     return parts.join(' > ');
   };
   const find = (k, p) => { try { return p ? slides[k].querySelector(':scope > ' + p) : slides[k]; } catch (e) { return null; } };
-  const hasContent = (el) => clean(el.textContent) || el.matches('img,svg,canvas,figure');
+  const hasContent = (el) => clean(el.textContent) || el.matches('img,svg,canvas,figure,.chart');
   const area = (n) => { const r = n.getBoundingClientRect(); return r.width * r.height; };
   const blockOf = (el, s) => {
     let generic = null;
+    // matplotlib으로 그린 그래프는 안쪽 조각이 아니라 그래프 부품 전체를 고른다
+    el = el.closest('.chart') || el;
     for (let n = el; n && n !== s; n = n.parentElement) {
       if (n.matches(NAMED) && hasContent(n)) return n;
       if (!generic && n.matches('div') && hasContent(n)) generic = n;

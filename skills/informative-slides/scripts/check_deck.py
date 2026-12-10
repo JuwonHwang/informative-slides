@@ -19,6 +19,9 @@ Per deck:
   - eyebrow positions: slides whose eyebrow is "<section> n/m" run 1..m with one m (2a/4, 2b/4 share a number);
     section dividers run 1..m; every "부록 n" a slide points to exists as an appendix slide
   - tables with four or more numeric cells (compared numbers belong in a chart)
+  - every slide but the cover, the slide after it and section dividers has one .bridge (one line, one sentence: what the
+    previous conclusion leaves open, requires or causes; no guiding words such as 먼저, 다음으로, ~를 본다), and every slide but the cover has an <aside class="notes"> script; bridges and messages print in order
+  - every chart (.chart[data-chart]) holds the matplotlib SVG that scripts/render_charts.py drew from its current data
   - prints the titles in order so the storyline can be read on its own
   - with Chrome/Chromium/Edge installed, renders ?check at every step and reports slides that overflow,
     diagram problems, figure text smaller than 1.0% of the slide width, and lines that wrap without <br>
@@ -108,14 +111,14 @@ def walk(n):
 
 
 def text(n, skip=lambda x: False, lang="ko"):
-    """Visible text in one language: elements marked with the other lang are skipped."""
+    """Visible text in one language: elements marked with the other lang and the hidden script notes are skipped."""
     out = []
     for c in n.children:
         if isinstance(c, str):
             out.append(c)
         elif c.tag == "br":
             out.append("\n")
-        elif not skip(c) and c.attrs.get("lang", lang) == lang and c.tag != "template":
+        elif not skip(c) and c.attrs.get("lang", lang) == lang and c.tag != "template" and "notes" not in c.cls:
             out.append(" " + text(c, skip, lang) + " ")
     return re.sub(r"[ \t]+", " ", "".join(out)).strip()
 
@@ -173,6 +176,54 @@ def browser_overflow(path):
     return res, None
 
 
+def scene_issues(s, i, issues, titles, leads_in_order):
+    """장면 장(rules/scenes.md): 제목·메시지·연결 대신 단계마다 장면 문장(.statement) 하나. 문장은 두 줄 이내이다."""
+    def on_set(v):
+        out = set()
+        for r in v.split(","):
+            a, _, b = r.strip().partition("-")
+            if a.strip().isdigit():
+                out.update(range(int(a), int(b or a) + 1))
+        return out
+    n = 1
+    for x in walk(s):
+        a = x.attrs
+        if a.get("data-steps") is not None:
+            n = max(n, len(a["data-steps"].split(";")))
+        for k in ("data-step", "data-only"):
+            if (a.get(k) or "").isdigit():
+                n = max(n, int(a[k]))
+        if a.get("data-on"):
+            n = max(n, *on_set(a["data-on"]))
+    stm = [x for x in walk(s) if "statement" in x.cls]
+    def shown(x, k):
+        a = x.attrs
+        if a.get("data-only"):
+            return int(a["data-only"]) == k
+        if a.get("data-on"):
+            return k in on_set(a["data-on"])
+        return int(a.get("data-step") or 1) <= k
+    texts = []
+    for k in range(1, n + 1):
+        here = [x for x in stm if shown(x, k)]
+        if len(here) != 1:
+            issues.append(("ERROR", i, f'step {k} shows {len(here)} .statement elements; a scene shows exactly one sentence per step '
+                                       f'(<p class="statement" data-only="{k}">)'))
+        for x in here:
+            t = one_line(text(x))
+            texts.append(t)
+            if len(re.findall(r"[.!?](?:\s|$)", t)) > 2:
+                issues.append(("WARN", i, f"step {k} statement has more than two sentences; one step adds one thing"))
+            u = sum(1 if "\uac00" <= ch <= "\ud7a3" else 0.55 for ch in t)
+            if u > 76:
+                issues.append(("WARN", i, f"step {k} statement is {u:.0f} width units (limit 76, two lines); split the step"))
+    name = (s.attrs.get("data-title") or "").strip()
+    if not name:
+        issues.append(("ERROR", i, 'scene slide has no data-title; give the scene name (a noun phrase) for the slide list'))
+    titles.append((i, "scene", name))
+    leads_in_order.append((i, " / ".join(dict.fromkeys(texts))))
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(args) != 1:
@@ -186,10 +237,41 @@ def main():
     if not slides:
         print('ERROR: no <section class="slide"> found')
         sys.exit(1)
-    issues, titles, leads_in_order = [], [], []
+    issues, titles, leads_in_order, bridges = [], [], [], {}
+    layout_of = lambda s: s.attrs.get("data-layout") or ("cover" if "cover" in s.cls else "divider" if "divider" in s.cls else "")
+    covers = [i for i, s in enumerate(slides, 1) if layout_of(s) == "cover"]
+    # 연결은 표지, 표지 바로 다음 장(프로젝트 소개), 절 구분 장을 뺀 모든 장에 둔다(rules/document.md 1절)
+    # 장면 장은 연결 대신 단계마다의 장면 문장이 앞 단계에서 이어진다(rules/scenes.md)
+    no_bridge = set(covers) | ({covers[0] + 1} if covers else {1}) | {i for i, s in enumerate(slides, 1) if layout_of(s) in ("divider", "scene")}
 
     for i, s in enumerate(slides, 1):
-        layout = s.attrs.get("data-layout") or ("cover" if "cover" in s.cls else "divider" if "divider" in s.cls else "")
+        layout = layout_of(s)
+        br = [n for n in walk(s) if "bridge" in n.cls]
+        bridges[i] = one_line(text(br[0])) if br else ""
+        if i not in no_bridge:
+            if not br or not bridges[i]:
+                issues.append(("ERROR", i, 'no <p class="bridge">; write one line on why this slide follows the previous one (the first sentence of its script)'))
+            elif len(br) > 1:
+                issues.append(("ERROR", i, f"{len(br)} .bridge elements; a slide has one"))
+            else:
+                bt = bridges[i]
+                if len(re.findall(r"[.!?](?:\s|$)", bt)) > 1:
+                    issues.append(("WARN", i, "bridge has more than one sentence"))
+                # 연결은 자료를 안내하는 말이 아니라 앞 장의 결론에서 생기는 내용을 쓴다(rules/document.md 1절)
+                nav = re.findall(r"먼저|다음으로|마지막으로|이어서|(?:본다|보인다|살펴본다|정한다|확인한다|모은다)\.?$", bt)
+                if nav:
+                    issues.append(("WARN", i, f'bridge guides the reader ("{nav[0]}") instead of stating what the previous conclusion leaves open, requires or causes'))
+                bu = sum(1 if "\uac00" <= ch <= "\ud7a3" else 0.55 for ch in bt)
+                if bu > 60:
+                    issues.append(("WARN", i, f"bridge is {bu:.0f} width units (limit 60, one line); shorten it to the previous conclusion and what this slide does"))
+        if layout != "cover":
+            notes = [n for n in walk(s) if n.tag == "aside" and "notes" in n.cls]
+            # text()는 .notes 안으로 내려가지 않으므로 aside의 자식부터 읽는다
+            if not notes or not one_line(text(notes[0])):
+                issues.append(("ERROR", i, 'no <aside class="notes"> script; put the slide\'s script paragraph from the document there'))
+        if layout == "scene":
+            scene_issues(s, i, issues, titles, leads_in_order)
+            continue
         t_el = next((n for n in walk(s) if "title" in n.cls), None)
         title = one_line(text(t_el)) if t_el else ""
         titles.append((i, layout, title))
@@ -253,7 +335,7 @@ def main():
                     issues.append(("WARN", i, f'step {n.attrs["data-only"]} narration has {sents} sentences, {w} words (limit 3 sentences, 45 words); split the step'))
                 if not any("step-name" in x.cls for x in walk(n)):
                     issues.append(("WARN", i, f'step {n.attrs["data-only"]} narration has no .step-name label'))
-        body = text(s, lambda n: is_src(n) or is_narr(n))
+        body = text(s, lambda n: is_src(n) or is_narr(n) or "bridge" in n.cls)
         words = len(body.split())
         lim = WORDS.get(layout, WORDS["default"])
         if words > lim and layout not in ("cover", "divider"):
@@ -389,11 +471,12 @@ def main():
     sym = re.compile(r"(?<![A-Za-z0-9가-힣×°])([A-Z])[₀-₉ᵀ]*(?![A-Za-z0-9×])")
     for tid, body in re.findall(r'<template id="diagram-([^"]+)">(.*?)</template>', src, re.S):
         texts = [re.sub(r"\\[()]|\\(?:mathrm|text|top|tilde|hat|bar)|[{}^_]", " ", re.sub(r"<[^>]+>", "", t))
-                 for t in re.findall(r'<text(?![^>]*lang="en")[^>]*>(.*?)</text>', body, re.S)]
+                 for t in re.findall(r'<text(?![^>]*lang="en")(?![^>]*class="letter")[^>]*>(.*?)</text>', body, re.S)]
         letters = sorted({m.group(1) for t in texts for m in sym.finditer(t)})
         for L in letters:
             named = any(re.search(r"[가-힣]{2,}[가-힣\s·]*\(?\s*" + L + r"(?![A-Za-z])", t) or
-                        re.search(L + r"[₀-₉ᵀ]*\s*[(（][^)）]*[가-힣]{2,}", t) for t in texts)
+                        re.search(L + r"[₀-₉ᵀ]*\s*[(（][^)）]*[가-힣]{2,}", t) or
+                        re.search(r"[(（]" + L + r"[)）]\s*[가-힣]", t) for t in texts)
             if not named:
                 issues.append(("WARN", 0, f'diagram-{tid}: symbol "{L}" has no plain name in the figure; write it once with its name, e.g. "<내용 이름> {L}"'))
 
@@ -411,6 +494,20 @@ def main():
         elif len(lib.group(1)) < 100000:
             issues.append(("ERROR", 0, "formulas \\( … \\) found but MathJax is not embedded; run scripts/embed_math.py <deck.html>"))
 
+    # 그래프: render_charts.py가 data-chart로 그린 SVG(svg.mpl)가 있어야 보이고, 그린 뒤 데이터를 고쳤으면 다시 그린다
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from render_charts import SKIP, find_charts, spec_hash
+    skip = [m.span() for m in SKIP.finditer(src)]
+    starts = [m.start() for m in re.finditer(r'<section\b[^>]*\bclass="[^"]*\bslide\b', src) if not any(a <= m.start() < b for a, b in skip)]
+    for start, _, inner_end, spec_text, _scene in find_charts(src):
+        k = sum(1 for x in starts if x <= start)
+        inner = src[src.find(">", start) + 1:inner_end]
+        drawn = re.search(r'<svg class="mpl" data-spec="([0-9a-f]+)"', inner)
+        if not drawn:
+            issues.append(("ERROR", k, "chart is not drawn; run `uv run scripts/render_charts.py <deck.html>`"))
+        elif drawn.group(1) != spec_hash(spec_text):
+            issues.append(("ERROR", k, "chart data changed after it was drawn; run `uv run scripts/render_charts.py <deck.html>` again"))
+
     if "--no-browser" not in sys.argv:
         over, note = browser_overflow(path)
         if over is None:
@@ -423,10 +520,12 @@ def main():
     for i, layout, t in titles:
         print(f"  {i:>2}. [{layout or '-'}] {t}")
     print()
-    print("Messages in order (read these alone: each should answer the question the previous one leaves):")
+    print("Bridges and messages in order (read these alone: each bridge should start from the previous message):")
     for i, m in leads_in_order:
+        if bridges.get(i):
+            print(f"  {i:>2}. → {bridges[i]}")
         if m:
-            print(f"  {i:>2}. {m}")
+            print(f"  {'' if bridges.get(i) else str(i) + '.':>3} {m}")
     print()
     order = {"ERROR": 0, "WARN": 1, "INFO": 2}
     for lvl, i, msg in sorted(issues, key=lambda x: (order[x[0]], x[1])):

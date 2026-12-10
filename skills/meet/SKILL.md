@@ -13,7 +13,7 @@ The purpose of this meeting is for the user to understand. Rather than reporting
 
 Create two pieces of material.
 
-1. **Markdown material** `meetings/YYYY-MM-DD-slides.md`: the source of the meeting content. It decides the order of the slides, the question and message of each slide, and what each slide shows. Write it in the section order below, in the slide format and with the explanation rules of `rules/document.md` in the plugin folder (`../../rules/document.md` relative to this skill folder).
+1. **Markdown material** `meetings/YYYY-MM-DD-slides.md`: the source of the meeting content. It decides the order of the slides, the question and message of each slide, and what each slide shows. Write it in the section order below, in the slide format and with the explanation rules of `rules/document.md` in the plugin folder (`../../rules/document.md` relative to this skill folder). The context scene follows `rules/scenes.md`.
 2. **Slides** `meetings/YYYY-MM-DD-slides.html`: the markdown material drawn with the slide rules `rules/slides.md`, by procedure B (`문서에서 슬라이드 만들기`) of the `informative-slides` skill (`../informative-slides/SKILL.md`). Do not add, remove, or reorder content. These files are meeting records, so they are saved under `meetings/` and tracked by git, not in `.informative-slides/`.
 
 ## This material does not decide
@@ -33,6 +33,7 @@ Create two pieces of material.
 
 | Section | Content |
 |---|---|
+| Context scene | The slide after the cover: one scene slide (`rules/scenes.md`, the `맥락 장면` row of the composition examples in `rules/document.md`). One real example from the run records stays on screen; each step adds one thing: its name, the task on it, the system that does the task, the goal and success criterion, and the part this meeting covers. Write it in the scene document format of `rules/scenes.md` |
 | Questions for this meeting | 1 to 3 questions this material explains. Example: "Why do 65% of runs diverge at learning rate 0.1?" |
 | Reminder of the last meeting | One slide. For each previous action item, its status (done, in progress, not done with the reason). For each success criterion, its position (met, not met with the current level, not yet measured). For the first meeting, the goal and success criteria in GOAL.md |
 | How it works | First, one slide on how the problem is abstracted: what is the input, what is the output, and which assumption makes that possible. Then show the full architecture diagram, in the order the data flows. For each part related to the questions, open with its input and output with example values, then zoom in on its computation steps. Follow one example from an actual run record from start to end, showing the input, processing, and output at each step |

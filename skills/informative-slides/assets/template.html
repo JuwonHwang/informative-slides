@@ -19,6 +19,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);word-break:k
 .eyebrow{font-size:calc(1.35cqw * var(--eyebrow-s,1));color:var(--eyebrow-c,var(--muted));font-weight:var(--eyebrow-w,400);letter-spacing:var(--eyebrow-ls,.02em)}
 .title{font-size:calc(2.4cqw * var(--title-s,1));font-weight:var(--title-w,700);letter-spacing:var(--title-ls,0);line-height:1.3;margin:0}
 .lead{font-size:calc(2.1cqw * var(--lead-s,1));font-weight:var(--lead-w,500);line-height:1.45;margin:0;padding-left:1.2cqw;border-left:var(--lead-bar-w,.35cqw) solid var(--lead-bar-c,#9ca3af)}
+/* 연결: 앞 장의 결론에서 이 장으로 넘어오는 이유 한 줄. 머리표 아래, 제목 위에 둔다 */
+.bridge{font-size:1.45cqw;color:var(--muted);line-height:1.4;margin:0}
+/* 대본 노트: 장마다 <aside class="notes">. 장 안에서는 보이지 않고, N 키로 여는 노트 창(.notes-panel)에 지금 장의 대본이 보인다 */
+.slide .notes{display:none}
+.notes-panel{display:none}
+body.show-notes .notes-panel{display:block;position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;z-index:30;box-sizing:border-box;
+  background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:14px 6vw 18px;
+  font-size:clamp(14px,1.5vw,19px);line-height:1.65;color:var(--fg)}
+.notes-panel p{margin:0 0 .6em}
+.notes-panel .empty{color:var(--muted)}
 /* 프로젝트 표시: 표지와 마무리 장의 프로젝트 이름을 프로젝트 색으로 쓴다. 색은 <html style="--project:…">에서 정한다 */
 .project{font-size:1.5cqw;font-weight:800;letter-spacing:.02em;color:var(--project,#475569)}
 .cover .project{margin-top:auto}
@@ -117,9 +127,9 @@ svg .tex svg{overflow:visible}
 svg .zoom-frame{fill:none;stroke:var(--fg);stroke-width:calc(var(--su,1) * 2.5)}
 svg .zoom-panel{fill:#fff;stroke:#9ca3af;stroke-width:calc(var(--su,1) * 1.5)}
 svg .zoom-line{stroke:var(--fg);stroke-width:calc(var(--su,1) * 1.5);stroke-dasharray:calc(var(--su,1) * 6) calc(var(--su,1) * 5)}
-/* 데이터 곡선: 그림 안에 그리는 시계열 같은 꺾은선(<path class="series">). 채움과 화살표 머리가 없고, 굵기는 선 그래프의 굵기(--line-w)를 따른다.
+/* 데이터 곡선: 그림 안에 그리는 시계열 같은 꺾은선(<path class="series">). 채움과 화살표 머리가 없고, 굵기는 --line-w(기본 1.5)이다.
    색 클래스(new, crit, c1~c4)를 붙이면 그 색이 된다. 기준선(우연 수준, 목표값)은 <path class="series ref">로 회색 점선이다 */
-svg .series{fill:none;stroke:var(--series-c,#374151);stroke-width:calc(var(--su,1) * 1.6 * var(--line-w,2.5));stroke-linejoin:round;stroke-linecap:round}
+svg .series{fill:none;stroke:var(--series-c,#374151);stroke-width:calc(var(--su,1) * 1.6 * var(--line-w,1.5));stroke-linejoin:round;stroke-linecap:round}
 svg .series.new{stroke:var(--new)} svg .series.crit{stroke:var(--crit)}
 svg .series.c1{stroke:var(--c1)} svg .series.c2{stroke:var(--c2)} svg .series.c3{stroke:var(--c3)} svg .series.c4{stroke:var(--c4)}
 svg .series.ref{stroke:#9ca3af;stroke-width:calc(var(--su,1) * 2);stroke-dasharray:calc(var(--su,1) * 8) calc(var(--su,1) * 6)}
@@ -129,9 +139,12 @@ svg .axis{fill:none;stroke:#9ca3af;stroke-width:calc(var(--su,1) * 1.5)}
 svg .band{fill:#9ca3af;fill-opacity:.18;stroke:none}
 svg .band.new{fill:var(--new)} svg .band.crit{fill:var(--crit)}
 svg .band.c1{fill:var(--c1)} svg .band.c2{fill:var(--c2)} svg .band.c3{fill:var(--c3)} svg .band.c4{fill:var(--c4)}
-.counter{position:fixed;right:1.2vw;bottom:1vh;font:inherit;font-size:12px;color:var(--muted);
+/* 장 이동: 화면 클릭으로는 장을 넘기지 않는다. 오른쪽 아래의 ◀ ▶ 버튼이나 키보드(←, →)로 넘긴다 */
+.nav{position:fixed;right:1.2vw;bottom:1vh;z-index:31;display:flex;gap:4px}
+.counter,.nav-btn{font:inherit;font-size:12px;color:var(--muted);
   background:var(--panel);border:0;border-radius:6px;padding:4px 10px;cursor:pointer;font-variant-numeric:tabular-nums}
-.counter:hover{background:var(--line)}
+.counter:hover,.nav-btn:hover:not(:disabled){background:var(--line)}
+.nav-btn:disabled{opacity:.35;cursor:default}
 /* 장 바로가기: 장 번호를 누르거나 G 키로 연다 */
 .toc{position:fixed;right:1.2vw;bottom:calc(1vh + 34px);z-index:8;width:min(460px,92vw);max-height:70vh;overflow:auto;
   background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;box-sizing:border-box}
@@ -172,23 +185,64 @@ svg g.prop .box{stroke-dasharray:calc(var(--su,1) * 8) calc(var(--su,1) * 6)}
      Firefox는 컨테이너가 있으면 인쇄할 때 SVG 글자를 그리지 않으므로 Firefox에서만 끈다 */
   .slide{display:flex!important;width:var(--pw,1600px);height:var(--ph,900px);break-after:page;container-type:size}
   @supports (-moz-appearance:none){.slide{container-type:normal}}
-  .counter,.check-banner,.toc{display:none!important}
+  .nav,.check-banner,.toc,.notes-panel{display:none!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;transition:none!important}
 }
-/* 그래프: <div class="chart" data-chart='{…}'>. 모양은 --bar-w, --bar-r, --bar-label, --chart-grid, --chart-axis, --line-w, --line-marker,
-   --line-curve, --line-area, --series-label, --pt-r, --pt-alpha, --pt-stroke, --pt-shapes, --chart-fs가 정한다 */
-.chart{flex:1;min-height:0;position:relative;background:var(--fig-bg,var(--panel));border:var(--fig-border,0 solid transparent);border-radius:var(--fig-r,8px);padding:calc(2cqh * var(--fig-pad,1)) calc(2cqw * var(--fig-pad,1));box-sizing:border-box}
-.chart svg{width:100%;height:100%;display:block;overflow:visible}
+/* 그래프: <div class="chart" data-chart='{…}'>. scripts/render_charts.py가 data-chart로 matplotlib 기본 스타일의 SVG(svg.mpl)를 그려 넣는다.
+   그려지지 않은 그래프에는 안내 글이 보인다. matplotlib SVG의 기본 선 끝 모양은 그래프 안에만 준다 */
+.chart{flex:1;min-height:0;min-width:0;position:relative}
+.chart svg.mpl{width:100%;height:100%;display:block}
+.chart svg.mpl *{stroke-linejoin:round;stroke-linecap:butt}
+.chart:not(:has(svg))::before{content:"그래프가 그려지지 않았다: scripts/render_charts.py를 실행한다";color:var(--crit);font-size:1.4cqw}
+/* 칸 크기 재기(?measure): 그려 둔 SVG를 숨기고 그래프 칸의 크기만 잰다 */
+.measuring .chart > *{display:none}
 /* 두 그림이나 그래프를 나란히: <div class="pair"> 안에 .figure나 .chart 두 개 */
 .pair{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:2cqw}
 /* 표처럼 위에서부터 놓는 그림 패널 */
 .figure.top{align-items:flex-start}
-.chart svg text{fill:var(--fg)} .chart svg text.chart-tick,.chart svg text.chart-axis-label{fill:var(--muted)}
 /* 강조 상자: 반드시 기억할 사실(.crit)이나 처음 보는 것(.new)을 한두 문장으로 */
 .callout{font-size:calc(1.8cqw * var(--callout-s,1));line-height:1.5;margin:0;padding:1.6cqh 1.6cqw;border-radius:var(--callout-r,6px);
   --cc:var(--fg);background:var(--callout-bg,#f1f3f5);border-left:var(--callout-bar,.45cqw) solid var(--cc)}
 .callout.crit{--cc:var(--crit)} .callout.new{--cc:var(--new)}
 .callout strong{color:var(--cc)}
+/* 장면 장(data-layout="scene"): 한 그림을 단계마다 이어 가는 장. 어두운 바탕에 개념마다 한 색을 쓰고,
+   글은 아래의 장면 문장(.statement) 하나뿐이다. 장면의 색 이름은 다른 장과 같고(new, crit, c1~c4) 값만 어두운 바탕에 맞춘다 */
+.slide.scene{background:#1c1e22;color:#ece8e1;--fg:#ece8e1;--muted:#a3a8b0;--line:#3a3e45;--panel:#2a2d33;
+  --new:#83c167;--crit:#fc6255;--c1:#9a72ac;--c2:#5cd0b3;--c3:#f4d35e;--c4:#58c4dd;
+  --box-fill:#1c1e22;--box-c:#a3a8b0;--cell-fill:#2a2d33;--cell-on:#ece8e1;--op-fill:#1c1e22;--series-c:#ece8e1}
+.scene .figure{background:none;border:0;padding:0;flex:1;min-height:0}
+.scene .statement{font-size:2.3cqw;line-height:1.45;font-weight:500;margin:1.5cqh auto 0;text-align:center;max-width:88%;min-height:2.9em}
+.scene .source{color:#7d838c}
+.scene .project{color:color-mix(in srgb,var(--project,#475569) 45%,#ffffff)}
+.scene .chart{flex:1;min-height:0}
+/* 장면 그림은 선 중심이다. 상자와 카드는 채우지 않고(바탕색) 개념 색의 선으로 그린다.
+   연결선은 가는 곡선과 열린 화살촉이고, 주 경로만 밝고 굵다. 구간 띠도 테두리 없이 옅게 칠한다 */
+.scene svg .box{fill:#1c1e22;stroke:#a3a8b0;stroke-width:calc(var(--su,1) * 2px)}
+.scene svg g:not([class]) > .box.data{fill:#1c1e22}
+.scene svg rect.box.data{rx:calc(var(--su,1) * 6px)}
+.scene svg g.new{--oc:var(--new)} .scene svg g.crit{--oc:var(--crit)}
+.scene svg g.c1{--oc:var(--c1)} .scene svg g.c2{--oc:var(--c2)} .scene svg g.c3{--oc:var(--c3)} .scene svg g.c4{--oc:var(--c4)}
+.scene svg g[class] .box{fill:#1c1e22;stroke:var(--oc,#a3a8b0)}
+.scene svg .box.back,.scene svg g[class] .box.back{stroke-opacity:.45}
+.scene svg .edge{stroke:#9aa0a8;stroke-width:calc(var(--su,1) * 2px);stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow-light)!important}
+.scene svg .edge.main{stroke:#ece8e1;stroke-width:calc(var(--su,1) * 2.6px)}
+.scene svg .edge.opt{stroke-dasharray:calc(var(--su,1) * 2px) calc(var(--su,1) * 8px)}
+.scene svg .band{fill-opacity:.09;stroke:none}
+.scene svg .cell0{fill:none;stroke:#a3a8b0}
+/* 글자: 수량(.big)은 크고 진하게, 눈금(.tick)은 흐리게 */
+.scene svg .big{fill:#ece8e1;font-weight:700} .scene svg .tick{fill:#8b9099} .scene svg .label{fill:#c9c5be}
+/* 보기 목록: <g class="opt">(rect.pill, circle.badge, text.letter, text.optt). 고른 보기는 <g class="opt sel c4"> */
+.scene svg .opt .pill{fill:none;stroke:none}
+.scene svg .opt .badge{fill:none;stroke:#8b9099;stroke-width:calc(var(--su,1) * 1.6px)}
+.scene svg .opt .letter{fill:#c9c5be;font-weight:700} .scene svg .opt .optt{fill:#c9c5be}
+.scene svg .opt.sel .pill{stroke:var(--oc,var(--new));stroke-width:calc(var(--su,1) * 2px)}
+.scene svg .opt.sel .badge{fill:var(--oc,var(--new));stroke:var(--oc,var(--new))} .scene svg .opt.sel .letter{fill:#1c1e22}
+.scene svg .opt.sel .optt{fill:var(--oc,var(--new));font-weight:600}
+/* 칠한 칸: 장면에서는 개수를 대상 부분의 색(c1~c4)으로도 칠한다 */
+.scene svg .cell1.c1{fill:var(--c1)} .scene svg .cell1.c2{fill:var(--c2)} .scene svg .cell1.c3{fill:var(--c3)} .scene svg .cell1.c4{fill:var(--c4)}
+.scene svg .zoom-panel{fill:#1c1e22}
+@media print{.slide.scene{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
 /* design:begin — scripts/design.py apply가 assets/design/catalog.json에서 고른 디자인 값을 여기에 쓴다 */
 /* 처리 상자 */
 :root{--box-sw:3;--box-c:#6b7280;--name-w:600}
@@ -206,14 +260,6 @@ svg .op text{font-weight:400}
 svg .zoom-frame{stroke-width:calc(var(--su,1) * 1.5)}
 /* 그림 패널 */
 :root{--fig-pad:1.6}
-/* 그래프 공통 */
-:root{--chart-fs:1.15}
-/* 막대 그래프 */
-:root{--bar-r:14}
-/* 선 그래프 */
-:root{--line-w:1.5;--line-curve:smooth}
-/* 점 그래프 */
-:root{--pt-alpha:0.95;--pt-stroke:none}
 /* 제목과 머리표 */
 :root{--eyebrow-s:1.2}
 .eyebrow{align-self:flex-start;background:var(--panel);padding:.5cqh .9cqw;border-radius:4px}
@@ -250,6 +296,9 @@ svg .zoom-frame{stroke-width:calc(var(--su,1) * 1.5)}
       <path d="M0,0 L10,5 L0,10 z" fill="#1b1b1b"/></marker>
     <marker id="arrow-wide" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto">
       <path d="M0,1 L10,5 L0,9 L2.5,5 z" fill="#1b1b1b"/></marker>
+    <!-- 장면 장(어두운 바탕)의 화살표 머리 -->
+    <marker id="arrow-light" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1,1.5 L8.5,5 L1,8.5" fill="none" stroke="#c9c5be" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
     <marker id="arrow-dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto">
       <circle cx="5" cy="5" r="4" fill="#1b1b1b"/></marker></defs>
 </svg>
@@ -258,7 +307,11 @@ svg .zoom-frame{stroke-width:calc(var(--su,1) * 1.5)}
 <!-- 장을 여기에 넣는다. 장 배치는 assets/layouts/, 디자인 요소는 assets/elements/에 하나씩 있다.
      그림 원본(<template id="diagram-이름">)은 이 <main> 앞에 둔다. -->
 </main>
-<button class="counter" type="button" title="장 목록 (G)"></button>
+<div class="nav">
+  <button class="nav-btn prev" type="button" title="이전 (←)" aria-label="이전">◀</button>
+  <button class="counter" type="button" title="장 목록 (G)"></button>
+  <button class="nav-btn next" type="button" title="다음 (→)" aria-label="다음">▶</button>
+</div>
 <div class="toc" hidden></div>
 
 <!-- 수식 렌더러 MathJax 3.2.2 (TeX → SVG, Apache License 2.0). 아래 빈 script는 scripts/embed_math.py가 채운다 -->
@@ -458,231 +511,29 @@ const mathReady = hasMath
     }).catch(e => console.error('math render failed', e)).finally(() => document.documentElement.classList.remove('math-pending'))
   : Promise.resolve()
 
-// 그래프: <div class="chart" data-chart='{"type":"bar"|"line"|"scatter", ...}'>를 SVG로 그린다.
-// 모양(막대 폭, 모서리, 값 라벨, 격자선, 축, 선 굵기, 점 표시, 곡선, 면적, 계열 이름 위치, 점 크기)은 CSS 변수에서 읽으므로
-// 디자인 카탈로그에서 고른 모양이 모든 덱의 그래프에 같게 적용된다. 데이터 형식:
-//   bar:     {"type":"bar","categories":["A","B"],"series":[{"name":"기존","values":[3,5],"color":"c4"}],"y":{"label":"시간","unit":"ms","min":0}}
-//   line:    {"type":"line","x":[1,2,3],"series":[{"name":"학습","values":[0.9,0.6,0.4],"color":"c1"}],"x_label":"epoch","y":{"label":"손실"}}
-//   scatter: {"type":"scatter","series":[{"name":"A","points":[[0.1,0.3],[0.4,0.2]],"color":"c2"}],"x":{"label":"x","min":0,"max":1},"y":{"label":"y"}}
-// 색은 c1~c4, new, crit, muted 중 하나이다. muted는 c4(회청)와 구분되는 옅은 회색으로, 기준 계열에 쓴다. 강조할 범주는 "highlight":[i]로 그 범주의 막대만 진하게 남긴다.
-// 계열 옵션: 선 그래프의 "dash":true는 점선, 점 그래프의 "hollow":true는 속이 빈 점이다.
-// 기준선: "refs":[{"y":0.25,"label":"우연 수준 0.25"}]는 값 축의 그 값에 가로 점선을 긋고 그래프 오른쪽 바깥에 이름을 쓴다.
-//   {"y":[0.6,0.8],"label":"목표 범위"}는 그 범위의 띠, 선·점 그래프의 {"x":5,"label":"…"}는 세로 점선이고 이름은 그래프 위에 쓴다. "color"를 주면 그 색이다.
-//   기준선 값은 축 범위에 들어간다. 점 그래프의 "diagonal":true는 y = x 선을 긋고, 두 축을 같은 범위로 둔다.
-// 세로 축 이름이 그래프 높이보다 길면 세로로 돌리지 않고 그래프 왼쪽 위에 가로로 쓴다.
-const SVGNS = 'http://www.w3.org/2000/svg'
-function niceTicks(lo, hi, n = 5) {
-  if (lo === hi) { hi = lo + 1 }
-  const span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)))
-  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => span / s <= n) || 10 * mag
-  const a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, out = []
-  for (let v = a; v <= b + step / 2; v += step) out.push(Math.round(v / step) * step)
-  return out
-}
-const fmtNum = v => Math.abs(v) >= 1000 ? v.toLocaleString() : String(Math.round(v * 1000) / 1000)
-function renderChart(el) {
-  let spec
-  try { spec = JSON.parse(el.dataset.chart) } catch { el.textContent = 'chart: invalid data-chart JSON'; return }
-  const W = el.clientWidth, H = el.clientHeight
-  if (!W || !H) return
-  const cs = getComputedStyle(el), v = (k, d) => (cs.getPropertyValue(k).trim() || d)
-  const num = (k, d) => parseFloat(v(k, d))
-  const slide = el.closest('.slide'), sw = slide ? slide.clientWidth : 1600
-  const fs = Math.max(sw * 0.0105, sw * 0.0125 * num('--chart-fs', '1'))
-  const color = c => c === 'muted' ? '#a3a9b3' : getComputedStyle(document.documentElement).getPropertyValue('--' + (c || 'c1')).trim() || '#475569'
-  const grid = v('--chart-grid', 'solid'), axis = v('--chart-axis', 'x'), seriesLabel = v('--series-label', 'legend')
-  const svg = document.createElementNS(SVGNS, 'svg')
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img')
-  svg.setAttribute('aria-label', (spec.y && spec.y.label) || spec.type)
-  const mk = (tag, a, parent = svg) => { const e = document.createElementNS(SVGNS, tag); for (const k in a) e.setAttribute(k, a[k]); parent.appendChild(e); return e }
-  const text = (x, y, s, a = {}) => { const t = mk('text', { x, y, 'font-size': fs, ...a }); t.textContent = s; return t }
-  const series = spec.series || []
-  // 범례: 계열 이름을 위쪽에 색 견본과 함께 둔다. 선 그래프에서 직접 라벨을 고르면 범례 대신 선 끝에 쓴다
-  const useLegend = series.length > 1 && !(spec.type === 'line' && seriesLabel === 'direct')
-  let top = fs * 1.2 + (useLegend ? fs * 2 : 0), right = fs * 1.2
-  if (spec.type === 'line' && seriesLabel === 'direct') right = Math.max(...series.map(s => s.name.length)) * fs * 0.62 + fs * 1.4
-  const yl = spec.y || {}, xl = spec.x_label || (spec.x && spec.x.label) || ''
-  const xr = spec.x && !Array.isArray(spec.x) ? spec.x : {}
-  const refs = spec.refs || [], diag = spec.type === 'scatter' && spec.diagonal
-  // 값 범위. 기준선 값도 축 안에 들어오게 한다. y = x 선을 그으면 두 축을 같은 범위로 둔다
-  let ys = [], xs = []
-  if (spec.type === 'scatter') series.forEach(s => s.points.forEach(p => { xs.push(p[0]); ys.push(p[1]) }))
-  else series.forEach(s => s.values.forEach(y => ys.push(y)))
-  refs.forEach(r => { if (r.y != null) ys.push(...[].concat(r.y)); if (r.x != null && spec.type === 'scatter') xs.push(r.x) })
-  if (xr.min != null) xs.push(xr.min)
-  if (xr.max != null) xs.push(xr.max)
-  if (diag) { const all = [...xs, ...ys, ...[yl.min, yl.max].filter(x => x != null)]; xs = all.slice(); ys = all.slice() }
-  let ylo = yl.min ?? Math.min(0, ...ys), yhi = yl.max ?? Math.max(...ys)
-  if (diag) { ylo = Math.min(...ys); yhi = Math.max(...ys) }
-  const horiz = spec.type === 'bar' && v('--bar-dir', 'v') === 'h'
-  const vt = niceTicks(ylo, yhi); ylo = Math.min(ylo, vt[0]); yhi = Math.max(yhi, vt[vt.length - 1])
-  const unit = yl.unit ? ' ' + yl.unit : ''
-  const tickW = Math.max(...vt.map(t => (fmtNum(t)).length)) * fs * 0.6
-  let bottom = fs * (xl ? 3.6 : 2.2) + (horiz && yl.label ? fs * 1.4 : 0)
-  // 세로 축 이름의 길이(한글 1, 그 밖의 글자 0.58로 센다)가 그래프 높이를 넘으면 왼쪽 위에 가로로 쓴다. 세로로 돌리면 그림 밖으로 나간다
-  const textW = s => [...s].reduce((a, ch) => a + (/[ㄱ-힝]/.test(ch) ? 1 : 0.58), 0) * fs
-  // 가로 기준선과 y = x 선의 이름은 그래프 오른쪽 바깥에 쓴다. 안에 쓰면 막대의 값 라벨이나 점과 겹친다
-  const sideNames = [...refs.filter(r => r.y != null && r.label && !horiz).map(r => r.label), ...(diag ? [typeof spec.diagonal === 'string' ? spec.diagonal : 'y = x'] : [])]
-  if (sideNames.length) right = Math.max(right, Math.max(...sideNames.map(textW)) + fs * 0.9)
-  const yLabelTop = !!yl.label && !horiz && textW(yl.label + unit) > H - top - bottom - fs
-  // 세로 기준선의 이름도 그래프 위에 쓰므로, 그때는 축 이름을 한 줄 더 위에 둔다
-  const xRefNamed = refs.some(r => r.x != null && r.label) && spec.type !== 'bar'
-  if (yLabelTop) top += fs * (xRefNamed ? 2.6 : 1.8)
-  let left = horiz ? Math.max(...(spec.categories || ['']).map(c => c.length)) * fs * 0.95 + fs : tickW + fs * (yl.label && !yLabelTop ? 2.6 : 1.2)
-  const px = left, py = top, pw = Math.max(10, W - left - right), ph = Math.max(10, H - top - bottom)
-  const gridAttrs = { stroke: '#d6d6d6', 'stroke-width': 1, 'stroke-dasharray': grid === 'dashed' ? '4 4' : grid === 'dotted' ? '1 4' : 'none', 'stroke-linecap': 'round' }
-  const yPos = y => py + ph - (y - ylo) / (yhi - ylo) * ph, xPosH = y => px + (y - ylo) / (yhi - ylo) * pw
-  // 격자와 값 축
-  vt.forEach(t => {
-    if (horiz) {
-      if (grid !== 'none') mk('line', { x1: xPosH(t), x2: xPosH(t), y1: py, y2: py + ph, ...gridAttrs })
-      text(xPosH(t), py + ph + fs * 1.4, fmtNum(t), { 'text-anchor': 'middle', class: 'chart-tick' })
-    } else {
-      if (grid !== 'none') mk('line', { x1: px, x2: px + pw, y1: yPos(t), y2: yPos(t), ...gridAttrs })
-      text(px - fs * 0.5, yPos(t) + fs * 0.35, fmtNum(t), { 'text-anchor': 'end', class: 'chart-tick' })
-    }
-  })
-  if (yl.label) {
-    if (horiz) text(px + pw / 2, H - fs * 0.4, yl.label + unit, { 'text-anchor': 'middle', class: 'chart-axis-label' })
-    else if (yLabelTop) text(fs * 0.2, py - fs * (xRefNamed ? 1.6 : 0.8), yl.label + unit, { 'text-anchor': 'start', class: 'chart-axis-label' })
-    else text(0, 0, yl.label + unit, { 'text-anchor': 'middle', class: 'chart-axis-label', transform: `translate(${fs * 0.9},${py + ph / 2}) rotate(-90)` })
-  }
-  if (xl && !horiz) text(px + pw / 2, H - fs * 0.4, xl, { 'text-anchor': 'middle', class: 'chart-axis-label' })
-  const base = horiz ? xPosH(Math.max(ylo, Math.min(0, yhi))) : yPos(Math.max(ylo, Math.min(0, yhi)))
-  if (axis !== 'none') {
-    if (horiz) mk('line', { x1: base, x2: base, y1: py, y2: py + ph, stroke: '#1b1b1b', 'stroke-width': 1.5 })
-    else mk('line', { x1: px, x2: px + pw, y1: base, y2: base, stroke: '#1b1b1b', 'stroke-width': 1.5 })
-    if (axis === 'xy') {
-      if (horiz) mk('line', { x1: px, x2: px + pw, y1: py + ph, y2: py + ph, stroke: '#1b1b1b', 'stroke-width': 1.5 })
-      else mk('line', { x1: px, x2: px, y1: py, y2: py + ph, stroke: '#1b1b1b', 'stroke-width': 1.5 })
-    }
-  }
-  // 기준선과 띠를 계열보다 먼저 그리고, 이름은 계열 위에 보이게 마지막에 쓴다
-  const refLabels = [], refDash = { 'stroke-dasharray': '7 5', 'stroke-width': 1.75 }
-  const refCol = r => r.color ? color(r.color) : '#6b6b6b'
-  refs.filter(r => r.y != null).forEach(r => {
-    const col = refCol(r)
-    if (Array.isArray(r.y)) {
-      const [a, b] = r.y
-      if (horiz) mk('rect', { x: xPosH(Math.min(a, b)), y: py, width: Math.abs(xPosH(b) - xPosH(a)), height: ph, fill: col, opacity: 0.14 })
-      else mk('rect', { x: px, y: yPos(Math.max(a, b)), width: pw, height: Math.abs(yPos(a) - yPos(b)), fill: col, opacity: 0.14 })
-      if (r.label) refLabels.push(horiz ? [xPosH((a + b) / 2), py - fs * 0.35, r.label, col, 'middle'] : [px + pw + fs * 0.4, yPos((a + b) / 2) + fs * 0.35, r.label, col, 'start'])
-    } else {
-      if (horiz) mk('line', { x1: xPosH(r.y), x2: xPosH(r.y), y1: py, y2: py + ph, stroke: col, ...refDash })
-      else mk('line', { x1: px, x2: px + pw, y1: yPos(r.y), y2: yPos(r.y), stroke: col, ...refDash })
-      if (r.label) refLabels.push(horiz ? [xPosH(r.y), py - fs * 0.35, r.label, col, 'middle'] : [px + pw + fs * 0.4, yPos(r.y) + fs * 0.35, r.label, col, 'start'])
-    }
-  })
-  const refX = xPos => refs.filter(r => r.x != null).forEach(r => {
-    const col = refCol(r)
-    mk('line', { x1: xPos(r.x), x2: xPos(r.x), y1: py, y2: py + ph, stroke: col, ...refDash })
-    if (r.label) refLabels.push([xPos(r.x), py - fs * 0.35, r.label, col, 'middle'])
-  })
-  if (spec.type === 'bar') {
-    const cats = spec.categories || [], n = cats.length, m = series.length
-    const band = (horiz ? ph : pw) / n, ratio = num('--bar-w', '0.7'), r = num('--bar-r', '2'), labelPos = v('--bar-label', 'top')
-    const bw = band * ratio / m, hl = spec.highlight || null
-    cats.forEach((c, i) => {
-      if (horiz) text(px - fs * 0.6, py + band * (i + .5) + fs * 0.35, c, { 'text-anchor': 'end' })
-      else text(px + band * (i + .5), py + ph + fs * 1.5, c, { 'text-anchor': 'middle' })
-      series.forEach((s, j) => {
-        const val = s.values[i]; if (val == null) return
-        const col = color(s.color), dimmed = hl && !hl.includes(i)
-        const off = band * (1 - ratio) / 2 + bw * j
-        let d
-        if (horiz) {
-          const x0 = base, x1 = xPosH(val), y0 = py + band * i + off, rr = Math.min(r, bw / 2, Math.abs(x1 - x0))
-          const a = Math.min(x0, x1), b = Math.max(x0, x1)
-          d = `M${a},${y0} H${b - rr} Q${b},${y0} ${b},${y0 + rr} V${y0 + bw - rr} Q${b},${y0 + bw} ${b - rr},${y0 + bw} H${a} Z`
-          mk('path', { d, fill: col, opacity: dimmed ? 0.3 : 1 })
-          if (labelPos !== 'none') text(labelPos === 'inside' ? b - fs * 0.4 : b + fs * 0.4, y0 + bw / 2 + fs * 0.35, fmtNum(val), { 'text-anchor': labelPos === 'inside' ? 'end' : 'start', fill: labelPos === 'inside' ? '#fff' : '#1b1b1b', 'font-weight': 600 })
-        } else {
-          const x0 = px + band * i + off, y1 = yPos(val), y0 = base, rr = Math.min(r, bw / 2, Math.abs(y0 - y1))
-          const a = Math.min(y0, y1), b = Math.max(y0, y1)
-          d = `M${x0},${b} V${a + rr} Q${x0},${a} ${x0 + rr},${a} H${x0 + bw - rr} Q${x0 + bw},${a} ${x0 + bw},${a + rr} V${b} Z`
-          mk('path', { d, fill: col, opacity: dimmed ? 0.3 : 1 })
-          if (labelPos !== 'none') {
-            const inside = labelPos === 'inside' && (b - a) > fs * 1.8
-            text(x0 + bw / 2, inside ? a + fs * 1.3 : a - fs * 0.4, fmtNum(val), { 'text-anchor': 'middle', fill: inside ? '#fff' : '#1b1b1b', 'font-weight': 600 })
-          }
-        }
-      })
-    })
-  } else if (spec.type === 'line') {
-    const xsv = spec.x || series[0].values.map((_, i) => i + 1)
-    const xlo = Math.min(...xsv), xhi = Math.max(...xsv), xPos = x => px + (xhi === xlo ? pw / 2 : (x - xlo) / (xhi - xlo) * pw)
-    niceTicks(xlo, xhi, Math.min(8, xsv.length)).filter(t => t >= xlo && t <= xhi).forEach(t => text(xPos(t), py + ph + fs * 1.5, fmtNum(t), { 'text-anchor': 'middle', class: 'chart-tick' }))
-    refX(xPos)
-    const lw = num('--line-w', '2.5'), marker = v('--line-marker', 'dot'), smooth = v('--line-curve', 'straight') === 'smooth', area = v('--line-area', 'none')
-    series.forEach((s, j) => {
-      const col = color(s.color), pts = s.values.map((y, i) => [xPos(xsv[i]), yPos(y)])
-      let d = 'M' + pts[0].join(',')
-      if (smooth) for (let i = 1; i < pts.length; i++) {
-        const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p2 = pts[i], p3 = pts[i + 1] || p2
-        d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`
-      } else for (let i = 1; i < pts.length; i++) d += ' L' + pts[i].join(',')
-      if (area === 'soft') mk('path', { d: d + ` L${pts[pts.length - 1][0]},${base} L${pts[0][0]},${base} Z`, fill: col, opacity: 0.12 })
-      mk('path', { d, fill: 'none', stroke: col, 'stroke-width': lw, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': s.dash ? '6 5' : 'none' })
-      const mr = lw * 1.6 + 1.5
-      pts.forEach((p, i) => {
-        if (marker === 'none' || (marker === 'end' && i !== pts.length - 1)) return
-        mk('circle', { cx: p[0], cy: p[1], r: mr, fill: marker === 'ring' ? '#fff' : col, stroke: col, 'stroke-width': marker === 'ring' ? lw * 0.8 : 0 })
-      })
-      if (seriesLabel === 'direct') { const p = pts[pts.length - 1]; text(p[0] + fs * 0.6, p[1] + fs * 0.35, s.name, { fill: col, 'font-weight': 700 }) }
-    })
-  } else if (spec.type === 'scatter') {
-    const xt = diag ? vt : niceTicks(Math.min(...xs), Math.max(...xs)), xlo = diag ? ylo : xt[0], xhi = diag ? yhi : xt[xt.length - 1], xPos = x => px + (x - xlo) / (xhi - xlo) * pw
-    xt.forEach(t => {
-      if (grid !== 'none') mk('line', { x1: xPos(t), x2: xPos(t), y1: py, y2: py + ph, ...gridAttrs })
-      text(xPos(t), py + ph + fs * 1.5, fmtNum(t), { 'text-anchor': 'middle', class: 'chart-tick' })
-    })
-    refX(xPos)
-    if (diag) {
-      const a = Math.max(xlo, ylo), b = Math.min(xhi, yhi)
-      mk('line', { x1: xPos(a), y1: yPos(a), x2: xPos(b), y2: yPos(b), stroke: '#6b6b6b', ...refDash })
-      refLabels.push([px + pw + fs * 0.4, yPos(b) + fs * 0.35, typeof spec.diagonal === 'string' ? spec.diagonal : 'y = x', '#6b6b6b', 'start'])
-    }
-    const pr = num('--pt-r', '6'), pa = num('--pt-alpha', '0.75'), ps = v('--pt-stroke', 'white')
-    const shapes = ['circle', 'square', 'triangle', 'diamond']
-    series.forEach((s, j) => {
-      const col = color(s.color), shape = v('--pt-shapes', 'same') === 'distinct' ? shapes[j % 4] : 'circle'
-      s.points.forEach(([x, y]) => {
-        const cx = xPos(x), cy = yPos(y)
-        const a = s.hollow ? { fill: '#fff', 'fill-opacity': 1, stroke: col, 'stroke-width': Math.max(1.5, pr * 0.35) }
-          : { fill: col, 'fill-opacity': pa, stroke: ps === 'white' ? '#fff' : ps === 'dark' ? col : 'none', 'stroke-width': 1.5 }
-        if (shape === 'circle') mk('circle', { cx, cy, r: pr, ...a })
-        else if (shape === 'square') mk('rect', { x: cx - pr, y: cy - pr, width: pr * 2, height: pr * 2, ...a })
-        else if (shape === 'triangle') mk('path', { d: `M${cx},${cy - pr * 1.2} L${cx + pr * 1.1},${cy + pr * .9} L${cx - pr * 1.1},${cy + pr * .9} Z`, ...a })
-        else mk('path', { d: `M${cx},${cy - pr * 1.25} L${cx + pr * 1.25},${cy} L${cx},${cy + pr * 1.25} L${cx - pr * 1.25},${cy} Z`, ...a })
-      })
-    })
-  }
-  refLabels.forEach(([x, y, s, col, anchor]) => text(x, y, s, { 'text-anchor': anchor, fill: col, class: 'chart-ref', 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': fs * 0.25, 'stroke-linejoin': 'round' }))
-  if (useLegend) {
-    let lx = px
-    series.forEach(s => {
-      const col = color(s.color)
-      if (spec.type === 'line') mk('line', { x1: lx, x2: lx + fs * 1.4, y1: fs * 0.9, y2: fs * 0.9, stroke: col, 'stroke-width': num('--line-w', '2.5'), 'stroke-dasharray': s.dash ? '6 5' : 'none' })
-      else if (s.hollow) mk('circle', { cx: lx + fs * 0.55, cy: fs * 0.9, r: fs * 0.42, fill: '#fff', stroke: col, 'stroke-width': Math.max(1.5, fs * 0.12) })
-      else mk('rect', { x: lx, y: fs * 0.35, width: fs * 1.1, height: fs * 1.1, rx: 2, fill: col })
-      text(lx + fs * 1.7, fs * 1.3, s.name)
-      lx += fs * 2.4 + s.name.length * fs * 0.95
-    })
-  }
-  el.replaceChildren(svg)
-}
-function renderCharts(root = document) { root.querySelectorAll('.chart[data-chart]').forEach(renderChart) }
-if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(e => renderChart(e.target))); document.querySelectorAll('.chart[data-chart]').forEach(c => ro.observe(c)) }
 
 const slides = [...document.querySelectorAll('.slide')]
 const counter = document.querySelector('.counter')
+const prevBtn = document.querySelector('.nav-btn.prev'), nextBtn = document.querySelector('.nav-btn.next')
+// 대본 노트: N 키로 노트 창을 열고 닫는다. 창에는 지금 장의 <aside class="notes">가 보인다
+const notesPanel = document.createElement('div')
+notesPanel.className = 'notes-panel'
+document.body.appendChild(notesPanel)
+notesPanel.addEventListener('click', e => e.stopPropagation())
+function fillNotes() {
+  const n = slides[cur] && slides[cur].querySelector('.notes')
+  notesPanel.innerHTML = n && n.textContent.trim() ? n.innerHTML : '<p class="empty">이 장에는 대본이 없다.</p>'
+}
 
-// 단계 표시: 요소의 data-step="k"는 k단계부터 보이고, data-only="k"는 k단계에만 보인다. 구조도 상자의 data-steps="부분;부분,부분"은
+// 단계 표시: 요소의 data-step="k"는 k단계부터 보이고, data-only="k"는 k단계에만 보이고, data-on="2-4,6"은 적은 단계에만 보인다.
+// data-on은 앞 단계의 요소를 다른 요소로 바꿔 넣을 때 쓴다(장면 장에서 질문 글을 바꾸는 경우). 구조도 상자의 data-steps="부분;부분,부분"은
 // 단계마다 그 부분만 진하게 남긴다(i번째 항목이 i단계). 한 장의 단계 수는 둘 중 큰 값이다.
 // 구조도 요소의 data-at="x,y;x,y"는 i단계에 (x,y)만큼 옮긴 자리에 놓인다(항목보다 단계가 많으면 마지막 자리). data-steps가 있는 그림 안에서만 움직이고, 단계 수는 늘리지 않는다.
-// 같은 그림을 data-steps 없이 쓴 장(프로젝트 소개, 확대 그림)에서는 첫 자리에 그대로 있다.
+// 같은 그림을 data-steps 없이 쓴 장(확대 그림)에서는 첫 자리에 그대로 있다. 장면 장에서는 data-steps 없이도 움직인다.
+const onSet = e => new Set(e.dataset.on.split(',').flatMap(r => { const [a, b] = r.split('-').map(Number); return Array.from({ length: (b || a) - a + 1 }, (_, i) => a + i) }))
 const stepsOf = s => {
   let n = 1
+  s.querySelectorAll('[data-on]').forEach(e => { n = Math.max(n, ...onSet(e)) })
   s.querySelectorAll('[data-step]').forEach(e => { n = Math.max(n, parseInt(e.dataset.step) || 1) })
   s.querySelectorAll('[data-steps]').forEach(e => { n = Math.max(n, e.dataset.steps.split(';').length) })
   s.querySelectorAll('[data-only]').forEach(e => { n = Math.max(n, parseInt(e.dataset.only) || 1) })
@@ -691,12 +542,13 @@ const stepsOf = s => {
 function applyStep(s, k) {
   s.querySelectorAll('[data-step]').forEach(e => e.classList.toggle('step-hidden', (parseInt(e.dataset.step) || 1) > k))
   s.querySelectorAll('[data-only]').forEach(e => e.classList.toggle('step-off', (parseInt(e.dataset.only) || 1) !== k))
+  s.querySelectorAll('[data-on]').forEach(e => e.classList.toggle('step-off', !onSet(e).has(k)))
   s.querySelectorAll('[data-steps]').forEach(fig => {
     const list = fig.dataset.steps.split(';').map(x => x.split(',').map(t => t.trim()).filter(Boolean))
     const focus = list[Math.min(k, list.length) - 1] || []
     fig.querySelectorAll('[data-part]').forEach(p => !p.closest('.whole') && p.classList.toggle('dim', focus.length > 0 && !p.dataset.part.split(/\s+/).some(x => focus.includes(x))))
   })
-  s.querySelectorAll('[data-steps] [data-at]').forEach(e => {
+  s.querySelectorAll('[data-steps] [data-at], .scene [data-at]').forEach(e => {
     if (e.closest('.whole')) return
     const list = e.dataset.at.split(';'), [x, y] = (list[Math.min(k, list.length) - 1] || '0,0').split(',').map(Number)
     e.style.transform = `translate(${x || 0}px, ${y || 0}px)`
@@ -704,9 +556,10 @@ function applyStep(s, k) {
 }
 
 // 단계 전환 움직임: 앞으로 한 단계 넘어갈 때만 쓴다. 새로 진하게 남거나 새로 보이는 화살표는 시작점에서 끝점으로 그려지고,
-// 새로 보이는 글(data-step, data-only)은 아래에서 올라오며 나타난다. 데이터 이동(data-at)과 강조 변경(dim)은 CSS 전환으로 움직인다.
+// 새로 보이는 글(data-step, data-only)은 아래에서 올라오며 나타난다. 단계마다 바뀌는 그래프(.chart)는 움직이지 않고 바꿔 끼운다.
+// 단계마다의 그래프는 축과 기준선이 같은 자리에 있으므로, 바꿔 끼우면 새로 더한 막대나 선만 나타나 보인다. 데이터 이동(data-at)과 강조 변경(dim)은 CSS 전환으로 움직인다.
 // 인쇄, 확인 모드, PDF 펼침, 움직임 줄이기 설정에서는 움직이지 않고 단계의 마지막 상태만 그린다.
-const still = /[?&](check|steps=pages|last)\b/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches
+const still = /[?&](check|steps=pages|last|step=\d+)\b/.test(location.search) || matchMedia('(prefers-reduced-motion: reduce)').matches
 if (still) document.documentElement.classList.add('still')
 const hiddenNow = e => !!e.closest('.dim, .step-hidden, .step-off')
 function animateStep(s, before) {
@@ -721,8 +574,8 @@ function animateStep(s, before) {
       { strokeDasharray: `${L} ${L}`, strokeDashoffset: L * 0.01, markerEnd: 'none', offset: 0.99 },
       { strokeDasharray: `${L} ${L}`, strokeDashoffset: 0, markerEnd: cs.markerEnd, offset: 1 }], { duration: 550, easing: 'ease-in-out' })
   })
-  s.querySelectorAll('[data-only], [data-step]').forEach(e => {
-    if (before.has(e) && !hiddenNow(e) && !e.closest('svg')) e.animate([{ opacity: 0, transform: 'translateY(0.6em)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' })
+  s.querySelectorAll('[data-only], [data-step], [data-on]').forEach(e => {
+    if (before.has(e) && !hiddenNow(e) && !e.closest('svg') && !e.matches('.chart')) e.animate([{ opacity: 0, transform: 'translateY(0.6em)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' })
   })
 }
 
@@ -734,12 +587,14 @@ function show(i, k = 1) {
   step = k === 'last' ? n : Math.max(1, Math.min(n, k))
   slides.forEach((s, j) => s.classList.toggle('on', j === cur))
   const forward = !still && from === cur && step === fromStep + 1
-  const before = forward ? new Set([...slides[cur].querySelectorAll('.edge, [data-only], [data-step]')].filter(hiddenNow)) : null
+  const before = forward ? new Set([...slides[cur].querySelectorAll('.edge, [data-only], [data-step], [data-on]')].filter(hiddenNow)) : null
   applyStep(slides[cur], step)
-  renderCharts(slides[cur])
   fitUnits(slides[cur])
+  fillNotes()
   if (forward) animateStep(slides[cur], before)
   counter.textContent = (cur + 1) + ' / ' + slides.length + (n > 1 ? ' · ' + step + '/' + n : '')
+  prevBtn.disabled = cur === 0 && step === 1
+  nextBtn.disabled = cur === slides.length - 1 && step >= n
   // 장을 넘길 때 주소(#번호)를 바꾸지 않는다. Electron 앱(예: Orca)은 주소가 바뀔 때마다 화면 전체를 다시 그려 검게 깜빡인다.
   // 처음 열 때 주소에 #번호가 있으면 그 장부터 보인다
 }
@@ -747,7 +602,9 @@ const next = () => step < stepsOf(slides[cur]) ? show(cur, step + 1) : show(cur 
 const prev = () => step > 1 ? show(cur, step - 1) : show(cur - 1, 'last')
 // 장 바로가기: 장 번호를 누르거나 G 키를 누르면 장 목록이 열린다. 숫자를 치고 Enter를 누르면 그 장으로 간다.
 const toc = document.querySelector('.toc')
+// 장 목록의 이름: 장의 .title, 장면 장은 data-title(장면 이름)
 const titleText = s => {
+  if (s.dataset.title) return s.dataset.title
   const t = s.querySelector('.title'); if (!t) return ''
   const c = t.cloneNode(true)
   c.querySelectorAll('br').forEach(b => b.replaceWith(' '))
@@ -772,6 +629,7 @@ toc.addEventListener('click', e => e.stopPropagation())
 let typed = ''
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { toc.hidden = true; typed = ''; return }
+  if (e.key === 'n' || e.key === 'N') { document.body.classList.toggle('show-notes'); return }
   if (e.key === 'g' || e.key === 'G') { toc.hidden ? openToc() : (toc.hidden = true); return }
   if (/^[0-9]$/.test(e.key)) { typed += e.key; return }
   if (e.key === 'Enter' && typed) { show(parseInt(typed) - 1); typed = ''; toc.hidden = true; return }
@@ -781,9 +639,14 @@ addEventListener('keydown', e => {
   else if (e.key === 'Home') show(0)
   else if (e.key === 'End') show(slides.length - 1, 'last')
 })
-addEventListener('click', e => { if (!toc.hidden) { toc.hidden = true; return } e.clientX > innerWidth / 2 ? next() : prev() })
-// 주소에 ?last가 있으면 처음 보일 장을 마지막 단계로 연다(scripts/capture.py가 장마다 캡처할 때 쓴다)
-show((parseInt(location.hash.slice(1)) || 1) - 1, /[?&]last\b/.test(location.search) ? 'last' : 1)
+// 화면을 누르면 열린 장 목록만 닫는다. 장은 ◀ ▶ 버튼과 키보드로만 넘긴다.
+// 누른 버튼에서 포커스를 빼서, 이어서 누른 Space나 Enter가 버튼을 한 번 더 누르지 않게 한다
+addEventListener('click', () => { toc.hidden = true })
+prevBtn.addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); toc.hidden = true; prev() })
+nextBtn.addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); toc.hidden = true; next() })
+// 주소에 ?last가 있으면 처음 보일 장을 마지막 단계로, ?step=k가 있으면 k단계로 연다(scripts/capture.py가 캡처할 때 쓴다)
+const stepParam = parseInt(new URLSearchParams(location.search).get('step'))
+show((parseInt(location.hash.slice(1)) || 1) - 1, /[?&]last\b/.test(location.search) ? 'last' : stepParam || 1)
 
 // 인쇄·PDF: 단계가 있는 장은 단계마다 별개의 쪽이 되도록 복제한다. 인쇄가 끝나면 복제본을 지운다.
 // 검수 서버의 PDF는 주소에 ?steps=pages를 붙여 처음부터 펼친 상태로 렌더링한다.
@@ -800,12 +663,12 @@ function expandSteps() {
     }
     applyStep(s, n)
   })
-  // 그래프와 화살표 굵기는 화면에 보인 장에서만 정해진다. 인쇄에서는 모든 장이 보이므로, 장마다 잠시 보이게 해 크기를 재고 정한다
+  // 그림의 화살표 굵기는 화면에 보인 장에서만 정해진다. 인쇄에서는 모든 장이 보이므로, 장마다 잠시 보이게 해 크기를 재고 정한다
   document.querySelectorAll('.slide').forEach(s => {
-    if (!s.querySelector('.chart[data-chart], .figure svg')) return
+    if (!s.querySelector('.figure svg')) return
     const on = s.classList.contains('on')
     if (!on) s.classList.add('on')
-    renderCharts(s); fitUnits(s)
+    fitUnits(s)
     if (!on) s.classList.remove('on')
   })
 }
@@ -915,16 +778,19 @@ function diagramIssues(s, k) {
   })
   return out
 }
-// 의도하지 않은 줄바꿈: <br>로 정한 줄 수보다 실제 줄이 많은 글(제목, 메시지, 리캡, 불릿, 단계 설명)을 찾는다(원칙 5)
+// 의도하지 않은 줄바꿈: <br>로 정한 줄 수보다 실제 줄이 많은 글(제목, 메시지, 리캡, 불릿, 단계 설명, 장면 문장, 출처)을 찾는다(원칙 5)
 function wrapIssues(s, k) {
   const out = []
   const shown = el => el.getClientRects().length > 0
-  s.querySelectorAll('.title, .lead, .recap, ul.points li, .narration [data-only]').forEach(el => {
+  s.querySelectorAll('.bridge, .title, .lead, .recap, ul.points li, .narration [data-only], .statement, .source').forEach(el => {
     if (!shown(el)) return
     const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight)
     if (!lh) return
     const brs = [...el.querySelectorAll('br')].filter(shown).length
-    let h = el.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+    // 장면 문장은 최소 높이가 있어 상자 높이 대신 글자 자체의 높이를 잰다
+    const r = document.createRange(); r.selectNodeContents(el)
+    let h = el.matches('.statement, .source') ? r.getBoundingClientRect().height
+      : el.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
     el.querySelectorAll('.step-name').forEach(n => { if (shown(n)) h -= n.getBoundingClientRect().height + parseFloat(getComputedStyle(n).marginBottom) })
     if (h > (brs + 1) * lh + lh * 0.5) out.push([k, 'wrap', (el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30)])
   })
@@ -951,6 +817,24 @@ if (/[?&]check\b/.test(location.search)) {
     b.textContent = (bad.length ? 'Overflow: ' + bad.join(', ') : 'No overflow') + (diag.length ? ' · Diagram issues: ' + diag.length : ' · Diagrams OK')
     if (!bad.length && !diag.length) b.style.background = '#15803d'
     document.body.appendChild(b)
+  })
+}
+
+// 그래프 칸 재기: 주소에 ?measure가 있으면 그래프(.chart[data-chart])마다 그 장을 마지막 단계로 보이고 칸의 너비, 높이, 장 너비를 잰다.
+// 결과 "너비,높이,장 너비;…"(문서 순서)를 body의 data-chart-boxes에 남긴다. scripts/render_charts.py가 읽어 그래프 크기로 쓴다
+if (/[?&]measure\b/.test(location.search)) {
+  Promise.all([document.fonts ? document.fonts.ready : null, mathReady]).then(() => {
+    document.documentElement.classList.add('measuring')
+    // 단계마다 그래프를 바꾸는 장(장면 장)에서는 그 그래프가 보이는 단계에서 잰다
+    const stepOf = c => { const e = c.closest('[data-only],[data-on]'); return !e ? 'last' : e.dataset.only ? parseInt(e.dataset.only) : Math.min(...onSet(e)) }
+    const boxes = [...document.querySelectorAll('.chart[data-chart]')].map(c => {
+      const s = c.closest('.slide')
+      if (s) show(slides.indexOf(s), stepOf(c))
+      return [c.clientWidth, c.clientHeight, s ? s.clientWidth : 1600].join(',')
+    })
+    document.documentElement.classList.remove('measuring')
+    show(0)
+    document.body.dataset.chartBoxes = boxes.join(';') || 'none'
   })
 }
 </script>
