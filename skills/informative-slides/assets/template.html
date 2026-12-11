@@ -598,8 +598,10 @@ function show(i, k = 1) {
   // 장을 넘길 때 주소(#번호)를 바꾸지 않는다. Electron 앱(예: Orca)은 주소가 바뀔 때마다 화면 전체를 다시 그려 검게 깜빡인다.
   // 처음 열 때 주소에 #번호가 있으면 그 장부터 보인다
 }
-const next = () => step < stepsOf(slides[cur]) ? show(cur, step + 1) : show(cur + 1, 1)
-const prev = () => step > 1 ? show(cur, step - 1) : show(cur - 1, 'last')
+// 마지막 장의 마지막 단계에서 다음, 첫 장의 첫 단계에서 이전은 아무것도 하지 않는다
+// (show가 장 번호를 끝에 고정하므로, 그대로 넘기면 같은 장의 첫 단계나 마지막 단계로 바뀐다)
+const next = () => step < stepsOf(slides[cur]) ? show(cur, step + 1) : cur < slides.length - 1 && show(cur + 1, 1)
+const prev = () => step > 1 ? show(cur, step - 1) : cur > 0 && show(cur - 1, 'last')
 // 장 바로가기: 장 번호를 누르거나 G 키를 누르면 장 목록이 열린다. 숫자를 치고 Enter를 누르면 그 장으로 간다.
 const toc = document.querySelector('.toc')
 // 장 목록의 이름: 장의 .title, 장면 장은 data-title(장면 이름)
