@@ -54,7 +54,7 @@ description: 이 분야를 모르는 사람이 따라올 수 있는 설명 자�
    2. 표지는 `../informative-slides/assets/layouts/cover.html`을 쓰고, 장에 `scene` 클래스를 더한다(`class="slide cover scene"`).
    3. 장면마다 `../informative-slides/assets/layouts/scene.html`의 형식으로 장 하나를 그린다. 배치 예의 내용은 형식을 보이기 위한 것이므로 모두 바꾼다. 그림을 그리기 전에 대상의 모양과 자리, 단계마다 더하고 옮기고 바꾸고 치울 요소를 정한다. 예시 카드나 그래프가 필요하면 `../informative-slides/assets/elements/index.md`에서 그 요소의 파일만 읽는다.
    4. 그래프가 있으면 `uv run <스킬 폴더>/../informative-slides/scripts/render_charts.py <덱.html>`로 그린다(`uv`가 없으면 matplotlib이 설치된 `python3`). 장면 안의 그래프는 어두운 바탕으로 그려진다.
-5. **확인.** `python3 <스킬 폴더>/../informative-slides/scripts/check_deck.py <덱.html>`를 실행해 ERROR를 모두 고친다. `python3 <스킬 폴더>/../informative-slides/scripts/capture.py <덱.html> <덱 폴더>/preview/steps --steps`로 모든 단계를 캡처해 `rules/scenes.md` 4절의 직접 확인을 한다. 덱을 고친 뒤에는 그래프 그리기와 확인을 다시 한다.
+5. **확인.** `python3 <스킬 폴더>/../informative-slides/scripts/check_deck.py <덱.html>`를 실행해 ERROR를 모두 고친다. `python3 <스킬 폴더>/../informative-slides/scripts/capture.py <덱.html> <덱 폴더>/preview/steps --steps`로 모든 단계를 캡처해 `rules/scenes.md` 4절의 직접 확인을 한다. 마지막으로 장면 문장, 그림 안 글자, 대본을 처음부터 한 번 읽어 구어체와 직역체 문장(`rules/document.md` 10절)과 풀네임 없이 처음 나온 기호와 약어(9절)를 고친다. 덱을 고친 뒤에는 그래프 그리기와 확인을 다시 한다.
 6. **독자 관점 리뷰.** `informative-slides` 절차 B의 6과 같다. 다만 캡처는 5의 단계별 캡처이고, 요청문은 `../informative-slides/references/reader-review.md`의 `장면 덱 요청문`이며, 읽는 사람은 `이 분야를 모르는 사람`이다. 리뷰 의견에서 순서나 설명에 관한 것은 장면 문서를 먼저 고치고 덱을 다시 그린다.
 7. **전달.** 실제로 한 일만 쓴다.
    - 문서와 덱의 경로. 발표 방법: 브라우저로 열고 `→`나 오른쪽 아래 ▶로 다음 단계, `←`나 ◀로 이전 단계이다. 화면을 클릭해도 넘어가지 않는다. `N`을 누르면 대본이 화면 아래에 열린다.

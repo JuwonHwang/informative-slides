@@ -8,14 +8,16 @@ Per slide (<section class="slide">):
   - every non-cover slide has a lead, and the lead is one sentence
   - word budget (어절) excluding the source line
   - numbers come with a .source line
-  - every abbreviation / metric code / model name on the slide has its plain name on that slide
+  - every abbreviation / metric code / model name has its full name on the slide where it first appears in the deck
+  - style (rules/document.md 10): colloquial endings and words, -습니다 outside the script, translationese patterns,
+    in slide text, script notes and figure text
 Per deck:
   - the summary slide (if any) has a .recap; cover and closing slides have the project name
   - the deck is written in one language: no lang="..." on text elements
   - no inline style on slide elements (design values come from assets/design/catalog.json)
   - every data-diagram has a <template id="diagram-..."> definition
   - method and overview slides (data-layout="method" / "overview"): one narration per figure step, 3 sentences / 45 words per step
-  - figure text: every symbol (Q, Kᵀ, S₁₁) appears once with its plain name in the same figure
+  - figure text: every symbol (Q, Kᵀ, S₁₁) appears once with its full name somewhere in the deck
   - eyebrow positions: slides whose eyebrow is "<section> n/m" run 1..m with one m (2a/4, 2b/4 share a number);
     section dividers run 1..m; every "부록 n" a slide points to exists as an appendix slide
   - tables with four or more numeric cells (compared numbers belong in a chart)
@@ -49,7 +51,7 @@ COMMON = {
     "KST", "UTC", "USD", "KRW", "EU", "US", "UK", "FAQ", "TBD", "GPU", "CPU", "IBM", "AWS", "MD",
 }
 WORDS = {"summary": 50, "default": 60}
-TOKEN = re.compile(r"(?<![A-Za-z0-9@/._-])[A-Za-z][A-Za-z0-9@]{1,11}(?![A-Za-z0-9@._-])")
+TOKEN = re.compile(r"(?<![A-Za-z0-9@/._|-])[A-Za-z][A-Za-z0-9@]{1,11}(?![A-Za-z0-9@._|-])")  # <|seg1|> 같은 특수 token 문자열은 약어가 아니다
 PLACEHOLDER = re.compile(r"\[(?:확인 필요|TBD|TODO)[^\]]*\]")
 
 
@@ -176,6 +178,59 @@ def browser_overflow(path):
     return res, None
 
 
+# 문체(rules/document.md 10절): 구어체와 직역체. 목록에 있는 표현만 찾는다. 목록에 없는 문장은 읽어서 고친다
+COLLOQ_END = re.compile(r"(?:[가-힣](?:어|아|해|에|예|세|네|군|지|데|래|대|게|까)요|죠|거든요?|잖아요?)(?=[.?!,]|\s|$)")
+COLLOQ_WORD = re.compile(r"(?<![가-힣])(?:진짜|엄청|되게|근데|그니까|뭔가|아무튼)|(?<![가-힣])(?:좀|딱|확|쭉|막|뭐|이건|그건|이걸|그걸)(?![가-힣])")
+FORMAL_END = re.compile(r"(?<!아)니다(?=[.?!,]|\s|$)|습니까")
+TRANSLATIONESE = [
+    (r"에 의해(?:서)?", "write the doer as the subject: \"A가 B를 ~한다\""),
+    (r"(?:되어|보여|쓰여|읽혀|잊혀|바뀌어|나뉘어|놓여|닫혀|열려|불려|담겨|쌓여|덮여|뽑혀|섞여)(?:지|진|져)", "double passive; write \"~된다\", \"~보인다\", \"~쓰인다\""),
+    (r"[을를] (?:가진다|갖는다|가지는|갖는|가진|가지고 있)", "write \"~가 있다\" or \"~인\""),
+    (r"것이 가능", "write \"~할 수 있다\""),
+    (r"중(?:의)? 하나(?:이다|다)(?![가-힣])", "say what it is directly"),
+    (r"[을를] 통해(?:서)?", "write \"~로\" or \"~해서\""),
+    (r"(?<![안밖위속앞뒤옆])에 있어서|하는 데 있어", "write \"~에서\" or \"~할 때\""),
+    (r"로부터", "write \"~에서\" or \"~에게서\""),
+    (r"에 기반(?:한|하여|해|을 둔)", "write \"~에 따른\" or \"~로 만든\""),
+    (r"(?<![가-힣])(?:그녀|그들|이들|그것들)(?=[은는이가을를의에도]|\s|$)", "name the thing instead of the pronoun"),
+]
+
+
+def style_issues(t, i, issues, where, script=False):
+    """구어체(대본은 -습니다만 허용)와 직역체 표현을 경고한다."""
+    found = set()
+    for m in COLLOQ_END.finditer(t):
+        found.add(("colloquial ending", m.group(0), "write it in written style" + (" (-습니다 in the script)" if script else " (-다)")))
+    for m in COLLOQ_WORD.finditer(t):
+        found.add(("colloquial word", m.group(0), "remove it or write the exact amount or state"))
+    if not script:
+        for m in FORMAL_END.finditer(t):
+            found.add(("polite ending", m.group(0), "slides use the written -다 ending; only the script uses -습니다"))
+    for pat, fix in TRANSLATIONESE:
+        for m in re.finditer(pat, t):
+            found.add(("translationese", m.group(0), fix))
+    for kind, x, fix in sorted(found):
+        issues.append(("WARN", i, f'{where}{kind} "{x}"; {fix} (rules/document.md 10)'))
+
+
+def abbr_issues(s, i, issues, deck_seen):
+    """약어는 덱에서 처음 나오는 장에 풀네임을 한 번 쓴다(rules/document.md 9절). 그 뒤의 장은 약어만 써도 된다."""
+    full = one_line(text(s))
+    local_def = set()
+    for n in walk(s):
+        if n.tag == "dfn" or "defs" in n.cls:
+            local_def.update(TOKEN.findall(text(n)))
+    for m in TOKEN.finditer(full):
+        t = m.group(0)
+        if t in deck_seen or not is_abbr(t):
+            continue
+        deck_seen.add(t)
+        before = full[max(0, m.start() - 14):m.start()]
+        ok = t in local_def or re.match(r"\s*[(（]", full[m.end():]) or ("(" in before and ")" not in before.split("(")[-1])
+        if not ok:
+            issues.append(("WARN", i, f'"{t}" first appears here without its full name; write it once, e.g. "<full name> ({t})" or "{t} (<full name>)"'))
+
+
 def scene_issues(s, i, issues, titles, leads_in_order):
     """장면 장(rules/scenes.md): 제목·메시지·연결 대신 단계마다 장면 문장(.statement) 하나. 문장은 두 줄 이내이다."""
     def on_set(v):
@@ -238,6 +293,7 @@ def main():
         print('ERROR: no <section class="slide"> found')
         sys.exit(1)
     issues, titles, leads_in_order, bridges = [], [], [], {}
+    deck_seen = set()
     layout_of = lambda s: s.attrs.get("data-layout") or ("cover" if "cover" in s.cls else "divider" if "divider" in s.cls else "")
     covers = [i for i, s in enumerate(slides, 1) if layout_of(s) == "cover"]
     # 연결은 표지, 표지 바로 다음 장(프로젝트 소개), 절 구분 장을 뺀 모든 장에 둔다(rules/document.md 1절)
@@ -269,6 +325,10 @@ def main():
             # text()는 .notes 안으로 내려가지 않으므로 aside의 자식부터 읽는다
             if not notes or not one_line(text(notes[0])):
                 issues.append(("ERROR", i, 'no <aside class="notes"> script; put the slide\'s script paragraph from the document there'))
+        style_issues(one_line(text(s)), i, issues, "")
+        for nt in [n for n in walk(s) if n.tag == "aside" and "notes" in n.cls]:
+            style_issues(one_line(text(nt)), i, issues, "script: ", script=True)
+        abbr_issues(s, i, issues, deck_seen)
         if layout == "scene":
             scene_issues(s, i, issues, titles, leads_in_order)
             continue
@@ -346,20 +406,6 @@ def main():
             issues.append(("WARN", i, "numbers on the slide but no .source"))
 
         full = one_line(text(s))
-        local_def = set()
-        for n in walk(s):
-            if n.tag == "dfn" or "defs" in n.cls:
-                local_def.update(TOKEN.findall(text(n)))
-        seen = set()
-        for m in TOKEN.finditer(full):
-            t = m.group(0)
-            if t in seen or not is_abbr(t):
-                continue
-            seen.add(t)
-            before = full[max(0, m.start() - 14):m.start()]
-            ok = t in local_def or re.match(r"\s*[(（]", full[m.end():]) or ("(" in before and ")" not in before.split("(")[-1])
-            if not ok:
-                issues.append(("WARN", i, f'"{t}" without its plain name on this slide; write "쉬운 이름 ({t})"'))
         # 원칙 2: 원자료 기호(B안, 1안, 시나리오 C)는 그 장에서 내용 이름과 함께 써야 한다. 지시어로 다른 내용을 가리키지 않는다.
         for lab in sorted(set(re.findall(r"(?:[A-Z]|[0-9]+)안|시나리오 [A-Z0-9](?![0-9가-힣])", full))):
             if not re.search(r"[(（]\s*" + re.escape(lab) + r"\s*[)）]", full):
@@ -467,18 +513,22 @@ def main():
     for d in sorted(used - defined):
         issues.append(("ERROR", 0, f'data-diagram="{d}" has no <template id="diagram-{d}">'))
 
-    # 원칙 2·7: 그림 안의 기호(Q, Kᵀ, S₁₁)는 그림마다 한 번은 내용 이름과 함께 쓴다("질문 행렬 Q").
+    # 원칙 2·7: 그림 안의 기호(Q, Kᵀ, S₁₁)는 덱에서 처음 나오는 곳(글이나 그림)에 풀네임을 한 번 쓴다("query 행렬 Q").
     sym = re.compile(r"(?<![A-Za-z0-9가-힣×°])([A-Z])[₀-₉ᵀ]*(?![A-Za-z0-9×])")
-    for tid, body in re.findall(r'<template id="diagram-([^"]+)">(.*?)</template>', src, re.S):
-        texts = [re.sub(r"\\[()]|\\(?:mathrm|text|top|tilde|hat|bar)|[{}^_]", " ", re.sub(r"<[^>]+>", "", t))
-                 for t in re.findall(r'<text(?![^>]*lang="en")(?![^>]*class="letter")[^>]*>(.*?)</text>', body, re.S)]
+    clean_tex = lambda t: re.sub(r"\\[()]|\\(?:mathrm|text|top|tilde|hat|bar)|[{}^_]", " ", re.sub(r"<[^>]+>", "", t))
+    fig_texts = {tid: [clean_tex(t) for t in re.findall(r'<text(?![^>]*lang="en")(?![^>]*class="letter")[^>]*>(.*?)</text>', body, re.S)]
+                 for tid, body in re.findall(r'<template id="diagram-([^"]+)">(.*?)</template>', src, re.S)}
+    deck_texts = [t for ts in fig_texts.values() for t in ts] + [clean_tex(one_line(text(s))) for s in slides]
+    for tid, texts in fig_texts.items():
+        style_issues(" ".join(texts), 0, issues, f"diagram-{tid}: ")
+    for tid, texts in fig_texts.items():
         letters = sorted({m.group(1) for t in texts for m in sym.finditer(t)})
         for L in letters:
             named = any(re.search(r"[가-힣]{2,}[가-힣\s·]*\(?\s*" + L + r"(?![A-Za-z])", t) or
                         re.search(L + r"[₀-₉ᵀ]*\s*[(（][^)）]*[가-힣]{2,}", t) or
-                        re.search(r"[(（]" + L + r"[)）]\s*[가-힣]", t) for t in texts)
+                        re.search(r"[(（]" + L + r"[)）]\s*[가-힣]", t) for t in deck_texts)
             if not named:
-                issues.append(("WARN", 0, f'diagram-{tid}: symbol "{L}" has no plain name in the figure; write it once with its name, e.g. "<내용 이름> {L}"'))
+                issues.append(("WARN", 0, f'diagram-{tid}: symbol "{L}" never appears with its full name in the deck; write it once where it first appears, e.g. "<full name> {L}"'))
 
     # 수식 표기: 유니코드 첨자 글자는 덱 글꼴에 없어 다른 글꼴로 그려지고 간격이 벌어진다. \( K_j^{\top} \)로 쓴다
     body_src = re.sub(r"<script.*?</script>|<style.*?</style>", "", src, flags=re.S)
